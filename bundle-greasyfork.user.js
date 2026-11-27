@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1292
+// @version        5.2.1293
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -5633,6 +5633,24 @@ async function getRule() {
     case "www.sbxh1.com": {
       const { sbxh } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/special/reprint/sbxh.ts")));
       ruleClass = sbxh();
+      break;
+    }
+    case "aileen-novel.online":
+    case "www.aileen-novel.online": {
+      const { aileenNovel } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/onePage/madaraThai.ts")));
+      ruleClass = await aileenNovel();
+      break;
+    }
+    case "novelpdf.xyz":
+    case "www.novelpdf.xyz": {
+      const { novelpdf } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/onePage/madaraThai.ts")));
+      ruleClass = await novelpdf();
+      break;
+    }
+    case "browniee.online":
+    case "www.browniee.online": {
+      const { browniee } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/onePage/madaraThai.ts")));
+      ruleClass = await browniee();
       break;
     }
     default: {
@@ -17098,6 +17116,286 @@ const hongxiuzhao = () => (0,template/* mkRuleClass */.N)({
     return content;
   }
 });
+
+
+/***/ },
+
+/***/ "./src/rules/onePage/madaraThai.ts"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  aileenNovel: () => (/* binding */ aileenNovel),
+  browniee: () => (/* binding */ browniee),
+  novelpdf: () => (/* binding */ novelpdf)
+});
+
+// EXTERNAL MODULE: ./src/lib/http.ts
+var http = __webpack_require__("./src/lib/http.ts");
+// EXTERNAL MODULE: ./src/lib/dom.ts
+var dom = __webpack_require__("./src/lib/dom.ts");
+;// ./src/rules/lib/thaiGlyphShield.ts
+
+
+const PUA_RE = /[\uE000-\uF8FF]/g;
+const HAS_PUA = /[\uE000-\uF8FF]/;
+const NOVELPDF_MAP = {
+  "\uE100": "\u0E07",
+  "\uE101": "\u0E08",
+  "\uE102": "\u0E0A",
+  "\uE103": "\u0E0B",
+  "\uE104": "\u0E0D",
+  "\uE105": "\u0E14",
+  "\uE106": "\u0E15",
+  "\uE107": "\u0E16",
+  "\uE108": "\u0E1A",
+  "\uE109": "\u0E1B",
+  "\uE10A": "\u0E1C",
+  "\uE10B": "\u0E1E",
+  "\uE10C": "\u0E21",
+  "\uE10D": "\u0E22",
+  "\uE10E": "\u0E25",
+  "\uE10F": "\u0E27",
+  "\uE110": "\u0E2B",
+  "\uE111": "\u0E2D"
+};
+const SIZE = 64;
+const W = SIZE * 2;
+const H = SIZE * 2;
+let seq = 0;
+let refCache = null;
+function thaiCandidates() {
+  const out = [];
+  for (let c = 3585; c <= 3642; c++) out.push(String.fromCharCode(c));
+  for (let c = 3648; c <= 3662; c++) out.push(String.fromCharCode(c));
+  return out;
+}
+function findFontSrc(doc, familyRe, accept) {
+  for (const st of Array.from(doc.querySelectorAll("style"))) {
+    const css = st.textContent ?? "";
+    let from = 0;
+    for (; ; ) {
+      const i = css.indexOf("@font-face", from);
+      if (i < 0) break;
+      const j = css.indexOf("}", i);
+      const block = css.slice(i, j < 0 ? css.length : j);
+      from = i + 10;
+      const fam = /font-family\s*:\s*["']?([^"';]+)/i.exec(block)?.[1];
+      if (!fam || !familyRe.test(fam.trim())) continue;
+      if (accept && !accept(block)) continue;
+      const src = /url\(\s*["']?([^"')]+)["']?\s*\)/i.exec(block)?.[1];
+      if (src) return src.startsWith("data:") ? src : new URL(src, doc.baseURI).href;
+    }
+  }
+  return null;
+}
+async function loadFace(src) {
+  const family = `nd-glyph-${Date.now().toString(36)}-${seq++}`;
+  const face = new FontFace(
+    family,
+    typeof src === "string" ? `url("${src}")` : src
+  );
+  await face.load();
+  document.fonts.add(face);
+  return { family, face };
+}
+function renderAlpha(ctx, font, ch) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = font;
+  ctx.textBaseline = "alphabetic";
+  ctx.fillStyle = "#000";
+  ctx.fillText(ch, SIZE / 2, SIZE * 1.2);
+  const px = ctx.getImageData(0, 0, W, H).data;
+  const a = new Float32Array(W * H);
+  for (let i = 0; i < a.length; i++) a[i] = px[i * 4 + 3] / 255;
+  return a;
+}
+async function fetchK2dFromGoogle() {
+  const text = encodeURIComponent(thaiCandidates().join(""));
+  const cssRes = await (0,http/* gfetch */._V)(
+    `https://fonts.googleapis.com/css2?family=K2D:wght@400&text=${text}`,
+    { headers: { Accept: "text/css,*/*;q=0.1" } }
+  );
+  const css = String(cssRes.responseText ?? "");
+  const url = /url\(\s*["']?(https:\/\/[^"')\s]+)["']?\s*\)/i.exec(css)?.[1];
+  if (!url) throw new Error("K2D font url not found in Google Fonts css");
+  const fontRes = await (0,http/* gfetch */._V)(url, { responseType: "arraybuffer" });
+  if (!(fontRes.response instanceof ArrayBuffer)) {
+    throw new Error("K2D font download failed");
+  }
+  return fontRes.response;
+}
+async function getReferences(ctx, doc) {
+  if (refCache) return refCache;
+  const src = findFontSrc(doc, /^K2D$/i, (b) => /U\+0E01/i.test(b)) ?? await fetchK2dFromGoogle();
+  const { family } = await loadFace(src);
+  const font = `${SIZE}px "${family}"`;
+  const m = /* @__PURE__ */ new Map();
+  for (const ch of thaiCandidates()) m.set(ch, renderAlpha(ctx, font, ch));
+  refCache = m;
+  return m;
+}
+async function matchByShape(used, doc, familyRe) {
+  const result = {};
+  const src = findFontSrc(doc, familyRe);
+  if (!src) return result;
+  const canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const refs = await getReferences(ctx, doc);
+  const { family, face } = await loadFace(src);
+  try {
+    for (const p of used) {
+      const img = renderAlpha(ctx, `${SIZE}px "${family}"`, p);
+      let best = "";
+      let bestScore = Infinity;
+      for (const [ch, ref] of refs) {
+        let s = 0;
+        for (let i = 0; i < img.length; i++) {
+          const d = img[i] - ref[i];
+          s += d * d;
+        }
+        if (s < bestScore) {
+          bestScore = s;
+          best = ch;
+        }
+      }
+      if (best) result[p] = best;
+    }
+  } finally {
+    document.fonts.delete(face);
+  }
+  return result;
+}
+async function decodeGlyphShield(root, doc, { familyRe, staticMap = {} }) {
+  const used = Array.from(new Set(root.textContent?.match(PUA_RE) ?? []));
+  if (used.length === 0) return 0;
+  const map = {};
+  const unknown = [];
+  for (const p of used) {
+    if (staticMap[p]) map[p] = staticMap[p];
+    else unknown.push(p);
+  }
+  if (unknown.length > 0) {
+    try {
+      Object.assign(map, await matchByShape(unknown, doc, familyRe));
+    } catch (e) {
+      console.warn("[glyph-shield] decode by shape failed", e);
+    }
+  }
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while (node = walker.nextNode()) {
+    const t = node.nodeValue ?? "";
+    if (HAS_PUA.test(t)) node.nodeValue = t.replace(PUA_RE, (c) => map[c] ?? c);
+  }
+  return used.filter((p) => !map[p]).length;
+}
+
+// EXTERNAL MODULE: ./src/rules/onePage/template.ts
+var template = __webpack_require__("./src/rules/onePage/template.ts");
+;// ./src/rules/onePage/madaraThai.ts
+
+
+
+
+
+const norm = (s) => (s ?? "").replace(/\s+/g, " ").trim();
+async function getChapterAnchors() {
+  const SEL = "li.wp-manga-chapter > a";
+  let list = Array.from(document.querySelectorAll(SEL));
+  if (list.length === 0) {
+    const base = location.origin + location.pathname.replace(/\/?$/, "/");
+    const id = document.querySelector("#manga-chapters-holder")?.dataset.id ?? "";
+    const attempts = [
+      () => fetch(base + "ajax/chapters/", {
+        method: "POST",
+        credentials: "include",
+        headers: { "X-Requested-With": "XMLHttpRequest" }
+      }),
+      () => fetch(location.origin + "/wp-admin/admin-ajax.php", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+          "X-Requested-With": "XMLHttpRequest"
+        },
+        body: `action=manga_get_chapters&manga=${id}`
+      })
+    ];
+    for (const go of attempts) {
+      try {
+        const r = await go();
+        if (!r.ok) continue;
+        const d = new DOMParser().parseFromString(await r.text(), "text/html");
+        list = Array.from(d.querySelectorAll(SEL));
+        if (list.length) break;
+      } catch {
+      }
+    }
+  }
+  const seen = /* @__PURE__ */ new Set();
+  list = list.filter((a) => seen.has(a.href) ? false : (seen.add(a.href), true));
+  const num = (a) => Number(/(\d+)/.exec(a.textContent ?? "")?.[1] ?? NaN);
+  const first = num(list[0]);
+  const last = num(list[list.length - 1]);
+  if (Number.isNaN(first) || Number.isNaN(last) || first > last) list.reverse();
+  return list;
+}
+function dropDuplicatedHeading(content, chapterName) {
+  const ps = Array.from(content.querySelectorAll(":scope > p"));
+  const head = norm(ps[0]?.textContent);
+  if (!head || head.length > 120 || !/^(บทที่|ตอนที่|ตอน|บท|chapter)/i.test(head)) return;
+  for (const p of ps.slice(1, 3)) {
+    const t = norm(p.textContent);
+    if (t && head.includes(t)) p.remove();
+  }
+  if (head === norm(chapterName)) ps[0].remove();
+}
+async function mkMadaraThai({ glyph, junk }) {
+  const titleEl = document.querySelector(".post-title h1").cloneNode(true);
+  titleEl.querySelectorAll("span").forEach((e) => e.remove());
+  const og = document.querySelector('meta[property="og:image"]')?.content;
+  const imgSrc = document.querySelector(".summary_image img")?.getAttribute("data-src");
+  return (0,template/* mkRuleClass */.N)({
+    bookUrl: document.location.href,
+    bookname: norm(titleEl.textContent),
+    author: "",
+    // เว็บเหล่านี้ไม่แสดงชื่อผู้แต่งในหน้าสารบัญ
+    language: "th",
+    introDom: document.querySelector(".description-summary .summary__content"),
+    introDomPatch: (dom) => {
+      dom.innerHTML = dom.innerHTML.replace(/\*\*/g, "");
+      return dom;
+    },
+    coverUrl: og || imgSrc || null,
+    aList: await getChapterAnchors(),
+    getAName: (a) => norm(a.textContent),
+    getContentFromUrl: async (chapterUrl, chapterName, charset) => {
+      const doc = await (0,http.getHtmlDOM)(chapterUrl, charset);
+      const content = doc.querySelector(".reading-content .text-left") ?? doc.querySelector(".reading-content");
+      if (!content) return null;
+      const bad = await decodeGlyphShield(content, doc, glyph);
+      if (bad > 0) console.warn(`[novel-downloader] \u0E16\u0E2D\u0E14\u0E23\u0E2B\u0E31\u0E2A\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49 ${bad} \u0E15\u0E31\u0E27: ${chapterUrl}`);
+      dropDuplicatedHeading(content, chapterName);
+      return content;
+    },
+    contentPatch: (content) => {
+      (0,dom.rm)("script, style, iframe, ins, input, .c-ads, .ad, .adsbygoogle, #text-chapter-toolbar", true, content);
+      (0,dom/* rm2 */.Sf)(junk, content);
+      return content;
+    }
+  });
+}
+const aileenNovel = () => mkMadaraThai({ glyph: { familyRe: /^MadaraGlyphShield/i }, junk: [/aileen-?novel\.online/i] });
+const novelpdf = () => mkMadaraThai({
+  glyph: { familyRe: /^K2D-Regulan$/i, staticMap: NOVELPDF_MAP },
+  junk: [/novelpdf\.xyz/i]
+});
+const browniee = () => mkMadaraThai({ glyph: { familyRe: /^MadaraGlyphShield/i }, junk: [/browniee\.online/i] });
 
 
 /***/ },
