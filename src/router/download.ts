@@ -931,6 +931,24 @@ export async function getRule(): Promise<BaseRuleClass> {
       ruleClass = sbxh();
       break;
     }
+    case "aileen-novel.online":
+    case "www.aileen-novel.online": {
+      const { aileenNovel } = await import("../rules/onePage/madaraThai");
+      ruleClass = await aileenNovel();
+      break;
+    }
+    case "novelpdf.xyz":
+    case "www.novelpdf.xyz": {
+      const { novelpdf } = await import("../rules/onePage/madaraThai");
+      ruleClass = await novelpdf();
+      break;
+    }
+    case "browniee.online":
+    case "www.browniee.online": {
+      const { browniee } = await import("../rules/onePage/madaraThai");
+      ruleClass = await browniee();
+      break;
+    }
     default: {
       // booktoki 多域名匹配 (booktokiNNN.com)
       if (/^booktoki\d+\.com$/.test(host) || /^www\.booktoki\d+\.com$/.test(host)) {
