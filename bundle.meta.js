@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1293
+// @version        5.2.1294
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -92,6 +92,12 @@
 // @exclude        *://uukanshu.cc/book/*/*.html
 // @exclude        *://sbxh1.com/novel/*/*
 // @exclude        *://www.sbxh1.com/novel/*/*
+// @exclude        *://aileen-novel.online/novel/*/*/
+// @exclude        *://www.aileen-novel.online/novel/*/*/
+// @exclude        *://novelpdf.xyz/novel/*/*/
+// @exclude        *://www.novelpdf.xyz/novel/*/*/
+// @exclude        *://browniee.online/novel/*/*/
+// @exclude        *://www.browniee.online/novel/*/*/
 // @match          *://101kks.com/book/*.html
 // @match          *://www.sudugu.com/*
 // @match          *://www.po18.tw/books/*
@@ -384,12 +390,20 @@
 // @match          *://www.zjsw.org/read/*/
 // @match          *://sbxh1.com/novel/*
 // @match          *://www.sbxh1.com/novel/*
+// @match          *://aileen-novel.online/novel/*/
+// @match          *://www.aileen-novel.online/novel/*/
+// @match          *://novelpdf.xyz/novel/*/
+// @match          *://www.novelpdf.xyz/novel/*/
+// @match          *://browniee.online/novel/*/
+// @match          *://www.browniee.online/novel/*/
 // @compatible     Firefox 100+
 // @compatible     Chrome 85+
 // @compatible     Edge 85+
 // @compatible     Opera 71+
 // @compatible     Safari 13.1+
 // @connect        self
+// @connect        fonts.googleapis.com
+// @connect        fonts.gstatic.com
 // @connect        bilibili.com
 // @connect        lightnovel.fun
 // @connect        www.fxshu.top
