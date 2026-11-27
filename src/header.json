@@ -313,7 +313,13 @@
     "*://uukanshu.cc/book/*/",
     "*://www.zjsw.org/read/*/",
     "*://sbxh1.com/novel/*",
-    "*://www.sbxh1.com/novel/*"
+    "*://www.sbxh1.com/novel/*",
+    "*://aileen-novel.online/novel/*/",
+    "*://www.aileen-novel.online/novel/*/",
+    "*://novelpdf.xyz/novel/*/",
+    "*://www.novelpdf.xyz/novel/*/",
+    "*://browniee.online/novel/*/",
+    "*://www.browniee.online/novel/*/"
   ],
   "include": [
     "/^https?:\\/\\/(?:www\\.)?booktoki\\d+\\.com\\/novel\\//",
@@ -401,7 +407,13 @@
     "*://www.xfxs1.com/goreadbook/*/*.html",
     "*://uukanshu.cc/book/*/*.html",
     "*://sbxh1.com/novel/*/*",
-    "*://www.sbxh1.com/novel/*/*"
+    "*://www.sbxh1.com/novel/*/*",
+    "*://aileen-novel.online/novel/*/*/",
+    "*://www.aileen-novel.online/novel/*/*/",
+    "*://novelpdf.xyz/novel/*/*/",
+    "*://www.novelpdf.xyz/novel/*/*/",
+    "*://browniee.online/novel/*/*/",
+    "*://www.browniee.online/novel/*/*/"
   ],
   "grant": [
     "unsafeWindow",
@@ -418,6 +430,8 @@
   ],
   "connect": [
     "self",
+    "fonts.googleapis.com",
+    "fonts.gstatic.com",
     "bilibili.com",
     "lightnovel.fun",
     "www.fxshu.top",
