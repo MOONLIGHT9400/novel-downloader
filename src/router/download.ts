@@ -949,6 +949,12 @@ export async function getRule(): Promise<BaseRuleClass> {
       ruleClass = await browniee();
       break;
     }
+    case "readrealm.co":
+    case "www.readrealm.co": {
+      const { readrealm } = await import("../rules/onePage/readrealm");
+      ruleClass = await readrealm();
+      break;
+    }
     default: {
       // booktoki 多域名匹配 (booktokiNNN.com)
       if (/^booktoki\d+\.com$/.test(host) || /^www\.booktoki\d+\.com$/.test(host)) {
