@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1295
+// @version        5.2.1296
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -5665,6 +5665,12 @@ async function getRule() {
     case "www.browniee.online": {
       const { browniee } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/onePage/madaraThai.ts")));
       ruleClass = await browniee();
+      break;
+    }
+    case "readrealm.co":
+    case "www.readrealm.co": {
+      const { readrealm } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/onePage/readrealm.ts")));
+      ruleClass = await readrealm();
       break;
     }
     default: {
@@ -18274,6 +18280,134 @@ const qzxsw = () => (0,_template__WEBPACK_IMPORTED_MODULE_1__/* .mkRuleClass */ 
 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
 /* harmony export */   "qzxsw", 0, /* binding */ qzxsw
+/* harmony export */ ]);
+
+
+/***/ },
+
+/***/ "./src/rules/onePage/readrealm.ts"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+/* harmony import */ var _lib_http__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/lib/http.ts");
+/* harmony import */ var _lib_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/lib/dom.ts");
+/* harmony import */ var _lib_misc__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/lib/misc.ts");
+/* harmony import */ var _template__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/rules/onePage/template.ts");
+
+
+
+
+
+const norm = (s) => (s ?? "").replace(/\s+/g, " ").trim();
+const CHAPTER_A = 'li > a[href*="/novel/chapter/"]';
+const GROUP_LABEL = /^\d+\s*-\s*\d+$/;
+async function expandAllGroups() {
+  const headers = Array.from(document.querySelectorAll("div.cursor-pointer")).filter(
+    (el) => GROUP_LABEL.test(norm(el.querySelector("span.font-bold")?.textContent))
+  );
+  for (const header of headers) {
+    const box = header.parentElement;
+    if (!box || box.querySelector(CHAPTER_A)) continue;
+    header.click();
+    for (let i = 0; i < 50; i++) {
+      await (0,_lib_misc__WEBPACK_IMPORTED_MODULE_2__/* .sleep */ .yy)(200);
+      if (box.querySelector(CHAPTER_A)) break;
+    }
+  }
+}
+async function getChapterAnchors() {
+  await expandAllGroups();
+  const seen = /* @__PURE__ */ new Set();
+  const list = Array.from(document.querySelectorAll(CHAPTER_A)).filter(
+    (a) => seen.has(a.href) ? false : (seen.add(a.href), true)
+  );
+  const nums = list.map((a) => Number(/^บทที่\s*(\d+)/.exec(a.querySelector("p")?.textContent?.trim() ?? "")?.[1] ?? NaN)).filter((n) => !Number.isNaN(n));
+  if (nums.length > 1 && nums[0] > nums[nums.length - 1]) list.reverse();
+  return list;
+}
+const CONTENT_SELECTORS = [
+  "#chapter-content div.disable-text-selection > div",
+  "#chapter-content div.disable-text-selection",
+  "#chapter-content"
+];
+const pickContent = (root) => {
+  for (const sel of CONTENT_SELECTORS) {
+    const el = root.querySelector(sel);
+    if (!el) continue;
+    const hasText = Array.from(el.querySelectorAll("p")).some((p) => norm(p.textContent).length > 0);
+    if (hasText || norm(el.textContent).length > 200) return el;
+  }
+  return null;
+};
+async function getContentByIframe(chapterUrl, timeoutMs = 3e4) {
+  const iframe = document.createElement("iframe");
+  iframe.style.cssText = "position:fixed;left:-9999px;top:0;width:800px;height:600px;opacity:0;pointer-events:none;border:0;";
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.src = chapterUrl;
+  document.body.appendChild(iframe);
+  try {
+    const start = Date.now();
+    while (Date.now() - start < timeoutMs) {
+      await (0,_lib_misc__WEBPACK_IMPORTED_MODULE_2__/* .sleep */ .yy)(400);
+      let found = null;
+      try {
+        const idoc = iframe.contentDocument;
+        if (idoc) found = pickContent(idoc);
+      } catch {
+        return null;
+      }
+      if (found) {
+        await (0,_lib_misc__WEBPACK_IMPORTED_MODULE_2__/* .sleep */ .yy)(600);
+        const again = iframe.contentDocument ? pickContent(iframe.contentDocument) : found;
+        return document.importNode(again ?? found, true);
+      }
+    }
+    return null;
+  } finally {
+    iframe.remove();
+  }
+}
+const readrealm = async () => {
+  const title = norm(document.querySelector("main h1")?.textContent);
+  const author = norm(document.querySelector('main section a[href*="/profile/"] h2')?.textContent);
+  const cover = document.querySelector('meta[property="og:image"]')?.content;
+  return (0,_template__WEBPACK_IMPORTED_MODULE_3__/* .mkRuleClass */ .N)({
+    bookUrl: document.location.href,
+    bookname: title,
+    author,
+    language: "th",
+    introDom: document.querySelector(".content-text-story"),
+    introDomPatch: (dom) => dom,
+    coverUrl: cover || null,
+    aList: await getChapterAnchors(),
+    getAName: (a) => norm(a.querySelector("p")?.textContent) || norm(a.textContent),
+    // "ซื้อแล้ว" = ตอนเสียเหรียญที่บัญชีนี้ซื้อไว้แล้ว
+    getIsVIP: (a) => {
+      const bought = /ซื้อแล้ว/.test(a.textContent ?? "");
+      return { isVIP: bought, isPaid: bought };
+    },
+    concurrencyLimit: 3,
+    getContentFromUrl: async (chapterUrl, _chapterName, charset) => {
+      try {
+        const doc = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_0__.getHtmlDOM)(chapterUrl, charset);
+        const direct = pickContent(doc);
+        if (direct) return direct;
+      } catch {
+      }
+      return getContentByIframe(chapterUrl);
+    },
+    contentPatch: (content) => {
+      (0,_lib_dom__WEBPACK_IMPORTED_MODULE_1__.rm)("script, style, iframe, ins, input, button, svg", true, content);
+      content.querySelectorAll("p").forEach((p) => {
+        if (!norm(p.textContent) && p.previousElementSibling && !norm(p.previousElementSibling.textContent)) p.remove();
+      });
+      return content;
+    }
+  });
+};
+
+/* harmony export */ __webpack_require__.d(__webpack_exports__, [
+/* harmony export */   "readrealm", 0, /* binding */ readrealm
 /* harmony export */ ]);
 
 
