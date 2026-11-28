@@ -319,7 +319,9 @@
     "*://novelpdf.xyz/novel/*/",
     "*://www.novelpdf.xyz/novel/*/",
     "*://browniee.online/novel/*/",
-    "*://www.browniee.online/novel/*/"
+    "*://www.browniee.online/novel/*/",
+    "*://readrealm.co/novel/*",
+    "*://www.readrealm.co/novel/*"
   ],
   "include": [
     "/^https?:\\/\\/(?:www\\.)?booktoki\\d+\\.com\\/novel\\//",
@@ -413,7 +415,9 @@
     "*://novelpdf.xyz/novel/*/*/",
     "*://www.novelpdf.xyz/novel/*/*/",
     "*://browniee.online/novel/*/*/",
-    "*://www.browniee.online/novel/*/*/"
+    "*://www.browniee.online/novel/*/*/",
+    "*://readrealm.co/novel/chapter/*",
+    "*://www.readrealm.co/novel/chapter/*"
   ],
   "grant": [
     "unsafeWindow",
