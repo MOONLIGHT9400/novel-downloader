@@ -25,9 +25,11 @@ import { mkRuleClass } from "./template";
  *      ตอนที่ล็อก    ไม่มี #novel-content แต่มี [x-data="paywallHandler()"] และข้อความ "ตอนนี้ต้องปลดล็อค"
  *
  * ข้อควรทราบ:
- *  - ตอนที่ติด paywall จะถูกข้าม (ChapterAbortError) ไม่ถือเป็นข้อผิดพลาด
+ *  - ตอนที่ติด paywall จะถูกข้าม (ChapterAbortError) ไม่ถือเป็นข้อผิดพลาด และไม่ถูกนับในแถบความคืบหน้า
  *  - ยังไม่ทราบหน้าตาป้ายของตอนที่ผู้ใช้ซื้อ/ปลดล็อคแล้วเมื่อล็อกอิน จึงไม่ตัดตอนราคาเหรียญออกล่วงหน้า
  *    แต่ให้ตัดสินจากเนื้อหาที่ได้จริงของแต่ละตอนแทน
+ *  - ตัวช่วยหยุดเร็ว (paywall ติดกันครบจำนวนที่ตั้งไว้) ใช้กับทุกตอนที่ "ไม่มีป้ายฟรี" ไม่ได้ผูกกับป้ายเสียเหรียญอย่างเดียว
+ *    เพราะป้ายของตอนหลังๆ อาจต่างจาก .ep-paid ที่เคยตรวจสอบไว้
  */
 
 const norm = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
@@ -35,7 +37,7 @@ const norm = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").tr
 const GROUP_API = /\/api\/episodes\?title=(\d+)&(?:amp;)?group=(\d+)/;
 const EP_SELECTOR = "a.ep-row";
 /**
- * ถ้าตอนที่มีป้ายเสียเหรียญติด paywall ต่อเนื่องครบจำนวนนี้ ตอนเสียเหรียญที่เหลือจะไม่ถูกลองดึง (ประหยัดเวลาและข้อมูล)
+ * ถ้าตอนที่ไม่มีป้ายฟรีติด paywall ต่อเนื่องครบจำนวนนี้ ตอนที่เหลือที่ไม่มีป้ายฟรีจะไม่ถูกลองดึง (ประหยัดเวลาและข้อมูล)
  * ตั้งได้ในหน้าตั้งค่า (หัวข้อ MostReader) ค่าเริ่มต้น 10; 0 = ปิดฟีเจอร์ (ลองดึงทุกตอน)
  * ค่าที่ไม่ใช่ตัวเลขหรือติดลบ จะถือว่าไม่ถูกต้องและกลับไปใช้ค่าเริ่มต้น 10
  */
@@ -158,6 +160,13 @@ function dropDuplicatedHeading(content: HTMLElement, chapterName: string | null)
   }
 }
 
+/** หน้าตอนนี้เป็นหน้า paywall (ตอนที่ล็อก) หรือไม่ ตรวจทั้งตัวจัดการ paywall, ข้อความใน article และข้อความทั้งหน้า */
+function isPaywallPage(doc: Document): boolean {
+  if (doc.querySelector('[x-data^="paywallHandler"]')) return true;
+  if (/ปลดล็อค/.test(doc.querySelector("article")?.textContent ?? "")) return true;
+  return /ตอนนี้ต้องปลดล็อค/.test(doc.body?.textContent ?? "");
+}
+
 /** สรุปท้ายการดาวน์โหลด: ตอนที่ถูกข้ามเพราะติด paywall (สคริปต์ไม่กดปลดล็อคให้ เพราะจะใช้เหรียญ/โควตาของบัญชี) */
 function logLockedSummary(lockedNames: string[], skippedUntried: number, limit: number) {
   const total = lockedNames.length + skippedUntried;
@@ -166,7 +175,7 @@ function logLockedSummary(lockedNames: string[], skippedUntried: number, limit: 
   let msg = `[mostreader] ข้าม ${total} ตอนเพราะต้องปลดล็อค`;
   if (sample) msg += ` (เช่น ${sample}${lockedNames.length > 3 ? " ..." : ""})`;
   if (skippedUntried > 0) {
-    msg += ` โดย ${skippedUntried} ตอนไม่ได้ลองดึง เพราะ ${limit} ตอนที่เสียเหรียญก่อนหน้าติด paywall ต่อเนื่อง`;
+    msg += ` โดย ${skippedUntried} ตอนไม่ได้ลองดึง เพราะ ${limit} ตอนที่ไม่ฟรีก่อนหน้าติด paywall ต่อเนื่อง`;
   }
   msg += " สคริปต์ไม่กดปลดล็อคให้ หากต้องการตอนเหล่านี้ ให้ปลดล็อคในเว็บก่อน แล้วดาวน์โหลดใหม่ " +
     "(ถ้าปลดล็อคไว้เฉพาะบางตอนที่อยู่ท้ายสุด ให้เลือกช่วงตอนนั้นดาวน์โหลดแยก)";
@@ -175,8 +184,8 @@ function logLockedSummary(lockedNames: string[], skippedUntried: number, limit: 
 
 export const mostreader = async () => {
   const lockedNames: string[] = []; // ตอนที่ถูกข้ามเพราะติด paywall ในการดาวน์โหลดรอบนี้
-  let skippedUntried = 0; // ตอนเสียเหรียญที่ไม่ได้ลองดึง เพราะติด paywall ต่อเนื่องแล้ว
-  let paywallStreak = 0; // จำนวนตอนเสียเหรียญที่ติด paywall ติดกันล่าสุด (รีเซ็ตเมื่อดึงตอนใดสำเร็จ)
+  let skippedUntried = 0; // ตอนที่ไม่ได้ลองดึง เพราะติด paywall ต่อเนื่องแล้ว
+  let paywallStreak = 0; // จำนวนตอนที่ไม่ฟรีซึ่งติด paywall ติดกันล่าสุด (รีเซ็ตเมื่อดึงตอนใดสำเร็จ)
   const title = norm(document.querySelector("main h1")?.textContent);
   if (!title) {
     log.error("[mostreader] ไม่พบชื่อเรื่อง (main h1) โครงสร้างหน้าเว็บอาจเปลี่ยน");
@@ -188,8 +197,10 @@ export const mostreader = async () => {
     document.querySelector<HTMLElement>("main section div.line-clamp-4");
 
   const aList = await getChapterAnchors();
-  const paidUrls = new Set(
-    aList.filter((a) => a.querySelector(".ep-badge.ep-paid")).map((a) => a.href)
+  // ตอนที่ "ไม่มีป้ายฟรี" ถือว่าอาจติด paywall (เดิมนับเฉพาะตอนที่มี .ep-paid ทำให้ตัวช่วยหยุดเร็วไม่ทำงาน
+  // ถ้าป้ายของตอนหลังๆ ต่างจากที่เคยตรวจสอบไว้) ตอนที่มีป้ายฟรีจะถูกดึงเสมอ
+  const maybeLockedUrls = new Set(
+    aList.filter((a) => !a.querySelector(".ep-badge.ep-free")).map((a) => a.href)
   );
 
   return mkRuleClass({
@@ -220,18 +231,18 @@ export const mostreader = async () => {
     },
     getContentFromUrl: async (chapterUrl, chapterName, charset) => {
       const limit = paywallStreakLimit();
-      if (limit > 0 && paywallStreak >= limit && paidUrls.has(chapterUrl)) {
+      if (limit > 0 && paywallStreak >= limit && maybeLockedUrls.has(chapterUrl)) {
         skippedUntried++;
         throw new ChapterAbortError(
-          `ข้ามโดยไม่ดึง: ตอนที่เสียเหรียญ ${limit} ตอนก่อนหน้าติด paywall ต่อเนื่อง`
+          `ข้ามโดยไม่ดึง: ตอนที่ไม่ฟรี ${limit} ตอนก่อนหน้าติด paywall ต่อเนื่อง`
         );
       }
       const doc = await getHtmlDOM(chapterUrl, charset);
       const content = doc.querySelector<HTMLElement>("#novel-content");
       if (!content) {
-        if (doc.querySelector('[x-data^="paywallHandler"]') || /ปลดล็อค/.test(doc.querySelector("article")?.textContent ?? "")) {
+        if (isPaywallPage(doc)) {
           lockedNames.push(chapterName ?? chapterUrl);
-          if (paidUrls.has(chapterUrl)) paywallStreak++;
+          if (maybeLockedUrls.has(chapterUrl)) paywallStreak++;
           throw new ChapterAbortError("ตอนนี้ต้องปลดล็อค (ใช้เหรียญหรือเข้าสู่ระบบ) ข้ามตอนนี้");
         }
         throw new Error("ไม่พบเนื้อหาตอน (#novel-content) โครงสร้างหน้าเว็บอาจเปลี่ยน");
@@ -239,7 +250,7 @@ export const mostreader = async () => {
       if (norm(content.textContent).length === 0) {
         throw new Error("เนื้อหาตอนว่างเปล่า (#novel-content ไม่มีข้อความ)");
       }
-      paywallStreak = 0; // ได้เนื้อหาจริง แสดงว่าตอนเสียเหรียญไม่ได้ติดล็อกทั้งหมด
+      paywallStreak = 0; // ได้เนื้อหาจริง แสดงว่าตอนที่ไม่ฟรีไม่ได้ติดล็อกทั้งหมด
       const { source, unknown } = await decodeMostReader(content, doc);
       if (unknown > 0) {
         log.warn(
