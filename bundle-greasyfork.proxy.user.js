@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1297
+// @version        5.2.1307
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -100,6 +100,8 @@
 // @exclude        *://www.browniee.online/novel/*/*/
 // @exclude        *://readrealm.co/novel/chapter/*
 // @exclude        *://www.readrealm.co/novel/chapter/*
+// @exclude        *://mostreader.co/info/*/chapters*
+// @exclude        *://www.mostreader.co/info/*/chapters*
 // @match          *://101kks.com/book/*.html
 // @match          *://www.sudugu.com/*
 // @match          *://www.po18.tw/books/*
@@ -400,6 +402,8 @@
 // @match          *://www.browniee.online/novel/*/
 // @match          *://readrealm.co/novel/*
 // @match          *://www.readrealm.co/novel/*
+// @match          *://mostreader.co/info/*
+// @match          *://www.mostreader.co/info/*
 // @compatible     Firefox 100+
 // @compatible     Chrome 85+
 // @compatible     Edge 85+

@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1297
+// @version        5.2.1307
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -100,6 +100,8 @@
 // @exclude        *://www.browniee.online/novel/*/*/
 // @exclude        *://readrealm.co/novel/chapter/*
 // @exclude        *://www.readrealm.co/novel/chapter/*
+// @exclude        *://mostreader.co/info/*/chapters*
+// @exclude        *://www.mostreader.co/info/*/chapters*
 // @match          *://101kks.com/book/*.html
 // @match          *://www.sudugu.com/*
 // @match          *://www.po18.tw/books/*
@@ -400,6 +402,8 @@
 // @match          *://www.browniee.online/novel/*/
 // @match          *://readrealm.co/novel/*
 // @match          *://www.readrealm.co/novel/*
+// @match          *://mostreader.co/info/*
+// @match          *://www.mostreader.co/info/*
 // @compatible     Firefox 100+
 // @compatible     Chrome 85+
 // @compatible     Edge 85+
@@ -5677,6 +5681,12 @@ async function getRule() {
       ruleClass = await readrealm();
       break;
     }
+    case "mostreader.co":
+    case "www.mostreader.co": {
+      const { mostreader } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/onePage/mostreader.ts")));
+      ruleClass = await mostreader();
+      break;
+    }
     default: {
       if (/^booktoki\d+\.com$/.test(host) || /^www\.booktoki\d+\.com$/.test(host)) {
         const { booktoki } = await Promise.resolve(/* import() */).then(() => (__webpack_require__("./src/rules/special/reprint/booktoki.ts")));
@@ -6659,6 +6669,13 @@ var setting_code = `<div>
           <mdui-divider></mdui-divider>
 
           <div class="setting-section">
+            <h3 class="section-title">MostReader</h3>
+            <mdui-text-field :value="setting.mostreaderPaywallLimit" @input="setting.mostreaderPaywallLimit = Number(\$event.target.value)" label="หยุดลองดึงตอนเสียเหรียญเมื่อติด paywall ต่อเนื่อง (ตอน, 0 = ลองทุกตอน)" type="number" min="0" variant="outlined" class="full-width-field"></mdui-text-field>
+          </div>
+
+          <mdui-divider></mdui-divider>
+
+          <div class="setting-section">
             <h3 class="section-title">自定义保存参数</h3>
             <mdui-radio-group :value="setting.chooseSaveOption" @change="setting.chooseSaveOption = \$event.target.value">
               <mdui-radio v-for="item of saveOptions" v-bind:key="item.key" v-bind:value="item.key">{{ item.value }}</mdui-radio>
@@ -7036,6 +7053,8 @@ ${contentText}
     src_setting/* sleepTime */.Xl.value = setting.sleepTime ?? src_setting/* sleepTime */.Xl.value;
     setting.maxSleepTime = GM_getValue("maxSleepTime", src_setting/* maxSleepTime */.Fe.value);
     src_setting/* maxSleepTime */.Fe.value = setting.maxSleepTime ?? src_setting/* maxSleepTime */.Fe.value;
+    setting.mostreaderPaywallLimit = GM_getValue("mostreaderPaywallLimit", src_setting/* mostreaderPaywallLimit */.cb.value);
+    src_setting/* mostreaderPaywallLimit */.cb.value = setting.mostreaderPaywallLimit ?? src_setting/* mostreaderPaywallLimit */.cb.value;
     setting.enableTestPage = GM_getValue("enableTestPage", false);
     setting.chooseSaveOption = GM_getValue("chooseSaveOption", "null");
     setting.filterSetting = GM_getValue("filterSetting", void 0);
@@ -7119,6 +7138,10 @@ ${contentText}
           src_setting/* maxSleepTime */.Fe.value = config.maxSleepTime;
           loglevel_default().info(`[Init]maxSleepTime: ${src_setting/* maxSleepTime */.Fe.value}`);
         }
+        if (typeof config.mostreaderPaywallLimit === "number") {
+          src_setting/* mostreaderPaywallLimit */.cb.value = config.mostreaderPaywallLimit;
+          loglevel_default().info(`[Init]mostreaderPaywallLimit: ${src_setting/* mostreaderPaywallLimit */.cb.value}`);
+        }
       }
       function setCustomSaveOption() {
         unsafeWindow.saveOptions = curSaveOption();
@@ -7151,6 +7174,7 @@ ${contentText}
         GM_setValue("concurrencyLimit", config.concurrencyLimit);
         GM_setValue("sleepTime", config.sleepTime);
         GM_setValue("maxSleepTime", config.maxSleepTime);
+        GM_setValue("mostreaderPaywallLimit", config.mostreaderPaywallLimit);
         GM_setValue("enableTestPage", config.enableTestPage);
         GM_setValue("chooseSaveOption", config.chooseSaveOption);
         GM_setValue("filterSetting", config.filterSetting);
@@ -17486,6 +17510,430 @@ const mjyhb = () => (0,_template__WEBPACK_IMPORTED_MODULE_2__/* .mkRuleClass */ 
 /* harmony export */ __webpack_require__.d(__webpack_exports__, [
 /* harmony export */   "mjyhb", 0, /* binding */ mjyhb
 /* harmony export */ ]);
+
+
+/***/ },
+
+/***/ "./src/rules/onePage/mostreader.ts"
+(__unused_webpack_module, __webpack_exports__, __webpack_require__) {
+
+"use strict";
+
+// EXPORTS
+__webpack_require__.d(__webpack_exports__, {
+  mostreader: () => (/* binding */ mostreader)
+});
+
+// EXTERNAL MODULE: ./src/lib/http.ts
+var http = __webpack_require__("./src/lib/http.ts");
+// EXTERNAL MODULE: ./src/lib/dom.ts
+var dom = __webpack_require__("./src/lib/dom.ts");
+// EXTERNAL MODULE: ./src/lib/misc.ts
+var misc = __webpack_require__("./src/lib/misc.ts");
+// EXTERNAL MODULE: ./node_modules/loglevel/lib/loglevel.js
+var loglevel = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
+var loglevel_default = /*#__PURE__*/__webpack_require__.n(loglevel);
+// EXTERNAL MODULE: ./src/main/Chapter.ts
+var Chapter = __webpack_require__("./src/main/Chapter.ts");
+// EXTERNAL MODULE: ./src/setting.ts
+var setting = __webpack_require__("./src/setting.ts");
+;// ./src/rules/lib/mostreaderFont.ts
+
+
+
+const FONT_FAMILY_RE = /font-family\s*:\s*["']?MReaderFont\b/i;
+const THAI_FIRST = 3585;
+const THAI_LAST = 3675;
+const STATIC_FIRST = 20465;
+const STATIC_LAST = 20555;
+const STATIC_OFFSET = 16880;
+const LEFTOVER_RE = /[\u3400-\u9fff]/g;
+function buildStaticMap() {
+  const map = /* @__PURE__ */ new Map();
+  for (let cp = STATIC_FIRST; cp <= STATIC_LAST; cp++) {
+    map.set(String.fromCharCode(cp), String.fromCharCode(cp - STATIC_OFFSET));
+  }
+  return map;
+}
+function readTag(dv, off) {
+  return String.fromCharCode(
+    dv.getUint8(off),
+    dv.getUint8(off + 1),
+    dv.getUint8(off + 2),
+    dv.getUint8(off + 3)
+  );
+}
+function parseCmap(dv, base) {
+  const out = /* @__PURE__ */ new Map();
+  const numTables = dv.getUint16(base + 2);
+  for (let i = 0; i < numTables; i++) {
+    const rec = base + 4 + i * 8;
+    const sub = base + dv.getUint32(rec + 4);
+    const format = dv.getUint16(sub);
+    if (format === 4) {
+      const segX2 = dv.getUint16(sub + 6);
+      const segCount = segX2 / 2;
+      const endBase = sub + 14;
+      const startBase = endBase + segX2 + 2;
+      const deltaBase = startBase + segX2;
+      const rangeBase = deltaBase + segX2;
+      for (let s = 0; s < segCount; s++) {
+        const end = dv.getUint16(endBase + 2 * s);
+        const start = dv.getUint16(startBase + 2 * s);
+        const delta = dv.getUint16(deltaBase + 2 * s);
+        const rangeOffset = dv.getUint16(rangeBase + 2 * s);
+        if (start === 65535) continue;
+        for (let c = start; c <= end; c++) {
+          let gid;
+          if (rangeOffset === 0) {
+            gid = c + delta & 65535;
+          } else {
+            const g = dv.getUint16(rangeBase + 2 * s + rangeOffset + 2 * (c - start));
+            if (g === 0) continue;
+            gid = g + delta & 65535;
+          }
+          if (gid !== 0 && !out.has(c)) out.set(c, gid);
+        }
+      }
+    } else if (format === 12) {
+      const nGroups = dv.getUint32(sub + 12);
+      for (let g = 0; g < nGroups; g++) {
+        const o = sub + 16 + g * 12;
+        const start = dv.getUint32(o);
+        const end = Math.min(dv.getUint32(o + 4), 65535);
+        const startGid = dv.getUint32(o + 8);
+        for (let c = start; c <= end; c++) {
+          const gid = startGid + (c - start);
+          if (gid !== 0 && !out.has(c)) out.set(c, gid);
+        }
+      }
+    }
+  }
+  return out;
+}
+function parsePostNames(dv, base, length) {
+  if (dv.getUint32(base) !== 131072) return null;
+  const numGlyphs = dv.getUint16(base + 32);
+  const idxBase = base + 34;
+  const end = base + length;
+  let p = idxBase + numGlyphs * 2;
+  const strings = [];
+  while (p < end) {
+    const len = dv.getUint8(p);
+    let s = "";
+    for (let k = 0; k < len; k++) s += String.fromCharCode(dv.getUint8(p + 1 + k));
+    strings.push(s);
+    p += 1 + len;
+  }
+  const names = [];
+  for (let g = 0; g < numGlyphs; g++) {
+    const idx = dv.getUint16(idxBase + 2 * g);
+    names.push(idx >= 258 ? strings[idx - 258] ?? "" : "");
+  }
+  return names;
+}
+function parseFontMap(buf) {
+  try {
+    const dv = new DataView(buf);
+    const sfnt = dv.getUint32(0);
+    if (sfnt !== 65536 && readTag(dv, 0) !== "true") return null;
+    const numTables = dv.getUint16(4);
+    const tables = {};
+    for (let i = 0; i < numTables; i++) {
+      const rec = 12 + i * 16;
+      tables[readTag(dv, rec)] = { off: dv.getUint32(rec + 8), len: dv.getUint32(rec + 12) };
+    }
+    if (!tables.cmap || !tables.post) return null;
+    const cmap = parseCmap(dv, tables.cmap.off);
+    const names = parsePostNames(dv, tables.post.off, tables.post.len);
+    if (!names) return null;
+    const map = /* @__PURE__ */ new Map();
+    for (const [cp, gid] of cmap) {
+      const m = /^uni([0-9A-F]{4})$/i.exec(names[gid] ?? "");
+      if (!m) continue;
+      const thai = parseInt(m[1], 16);
+      if (thai < THAI_FIRST || thai > THAI_LAST || thai === cp) continue;
+      map.set(String.fromCharCode(cp), String.fromCharCode(thai));
+    }
+    return map.size > 0 ? map : null;
+  } catch (e) {
+    loglevel_default().warn("[mostreader] \u0E2D\u0E48\u0E32\u0E19\u0E15\u0E32\u0E23\u0E32\u0E07\u0E1F\u0E2D\u0E19\u0E15\u0E4C\u0E44\u0E21\u0E48\u0E2A\u0E33\u0E40\u0E23\u0E47\u0E08", e);
+    return null;
+  }
+}
+async function loadFontBuffer(doc) {
+  for (const st of Array.from(doc.querySelectorAll("style"))) {
+    const css = st.textContent ?? "";
+    if (!css.includes("MReaderFont")) continue;
+    let from = 0;
+    for (; ; ) {
+      const i = css.indexOf("@font-face", from);
+      if (i < 0) break;
+      const j = css.indexOf("}", i);
+      const block = css.slice(i, j < 0 ? css.length : j);
+      from = i + 10;
+      if (!FONT_FAMILY_RE.test(block)) continue;
+      const d = block.indexOf("base64,");
+      if (d >= 0) {
+        const rest = block.slice(d + 7);
+        const e = rest.search(/[)"'\s]/);
+        const bin = atob(e < 0 ? rest : rest.slice(0, e));
+        const bytes = new Uint8Array(bin.length);
+        for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+        return bytes.buffer;
+      }
+      const url = /url\(\s*["']?([^"')]+)["']?\s*\)/i.exec(block)?.[1];
+      if (url) {
+        const res = await (0,http/* gfetch */._V)(new URL(url, doc.baseURI).href, { responseType: "arraybuffer" });
+        if (res.response instanceof ArrayBuffer) return res.response;
+      }
+    }
+  }
+  return null;
+}
+async function decodeMostReader(root, doc) {
+  let map = null;
+  let source = "font";
+  try {
+    const buf = await loadFontBuffer(doc);
+    if (buf) map = parseFontMap(buf);
+  } catch (e) {
+    loglevel_default().warn("[mostreader] \u0E42\u0E2B\u0E25\u0E14\u0E1F\u0E2D\u0E19\u0E15\u0E4C MReaderFont \u0E44\u0E21\u0E48\u0E2A\u0E33\u0E40\u0E23\u0E47\u0E08", e);
+  }
+  if (!map) {
+    source = "static";
+    map = buildStaticMap();
+    loglevel_default().warn("[mostreader] \u0E2D\u0E48\u0E32\u0E19\u0E15\u0E32\u0E23\u0E32\u0E07\u0E2A\u0E25\u0E31\u0E1A\u0E08\u0E32\u0E01\u0E1F\u0E2D\u0E19\u0E15\u0E4C\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49 \u0E43\u0E0A\u0E49\u0E15\u0E32\u0E23\u0E32\u0E07\u0E2A\u0E33\u0E23\u0E2D\u0E07\u0E41\u0E1A\u0E1A\u0E04\u0E07\u0E17\u0E35\u0E48\u0E41\u0E17\u0E19");
+  }
+  let replaced = 0;
+  const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  let node;
+  while (node = walker.nextNode()) {
+    const value = node.nodeValue ?? "";
+    let out = "";
+    let changed = false;
+    for (const ch of value) {
+      if (ch === "\u200B") {
+        changed = true;
+        continue;
+      }
+      const thai = map.get(ch);
+      if (thai !== void 0) {
+        out += thai;
+        replaced++;
+        changed = true;
+      } else {
+        out += ch;
+      }
+    }
+    if (changed) node.nodeValue = out;
+  }
+  const unknown = (root.textContent ?? "").match(LEFTOVER_RE)?.length ?? 0;
+  return { source, replaced, unknown };
+}
+
+// EXTERNAL MODULE: ./src/rules/onePage/template.ts
+var template = __webpack_require__("./src/rules/onePage/template.ts");
+;// ./src/rules/onePage/mostreader.ts
+
+
+
+
+
+
+
+
+
+const norm = (s) => (s ?? "").replace(/\s+/g, " ").trim();
+const GROUP_API = /\/api\/episodes\?title=(\d+)&(?:amp;)?group=(\d+)/;
+const EP_SELECTOR = "a.ep-row";
+const DEFAULT_PAYWALL_STREAK_LIMIT = 10;
+function paywallStreakLimit() {
+  const v = Number(setting/* mostreaderPaywallLimit */.cb.value);
+  return Number.isFinite(v) && v >= 0 ? Math.floor(v) : DEFAULT_PAYWALL_STREAK_LIMIT;
+}
+function collectGroups() {
+  const groups = [];
+  const seen = /* @__PURE__ */ new Set();
+  for (const btn of Array.from(document.querySelectorAll("button.ep-group-btn"))) {
+    const m = GROUP_API.exec(btn.getAttribute("@click") ?? "");
+    if (!m) continue;
+    const url = `${location.origin}/api/episodes?title=${m[1]}&group=${m[2]}`;
+    if (seen.has(url)) continue;
+    seen.add(url);
+    groups.push({ url, box: btn.closest("[x-data]") });
+  }
+  return groups;
+}
+async function fetchGroupRows(url, attempts) {
+  let lastError;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const doc = await (0,http.getHtmlDOM)(url);
+      return Array.from(doc.querySelectorAll(EP_SELECTOR));
+    } catch (e) {
+      lastError = e;
+      if (i < attempts - 1) await (0,misc/* sleep */.yy)(500 * (i + 1));
+    }
+  }
+  throw lastError;
+}
+function expectedChapterCount() {
+  for (const s of Array.from(document.querySelectorAll('script[type="application/ld+json"]'))) {
+    try {
+      const data = JSON.parse(s.textContent ?? "");
+      const n = Number(data?.numberOfPages);
+      if (data?.["@type"] === "BookSeries" && Number.isFinite(n) && n > 0) return n;
+    } catch {
+    }
+  }
+  return null;
+}
+async function getChapterAnchors() {
+  const all = [];
+  const groups = collectGroups();
+  if (groups.length > 0) {
+    for (const g of groups) {
+      try {
+        all.push(...await fetchGroupRows(g.url, 3));
+      } catch (e) {
+        const inDom = g.box ? Array.from(g.box.querySelectorAll(EP_SELECTOR)) : [];
+        loglevel_default().warn(`[mostreader] \u0E42\u0E2B\u0E25\u0E14\u0E0A\u0E48\u0E27\u0E07\u0E15\u0E2D\u0E19\u0E44\u0E21\u0E48\u0E2A\u0E33\u0E40\u0E23\u0E47\u0E08: ${g.url} (\u0E43\u0E0A\u0E49\u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E21\u0E35\u0E43\u0E19\u0E2B\u0E19\u0E49\u0E32 ${inDom.length} \u0E15\u0E2D\u0E19\u0E41\u0E17\u0E19)`, e);
+        all.push(...inDom);
+      }
+      await (0,misc/* sleep */.yy)(150);
+    }
+  } else {
+    const titleId = /^\/info\/(\d+)/.exec(location.pathname)?.[1];
+    if (titleId) {
+      for (let n = 0; n < 400; n++) {
+        let rows;
+        try {
+          rows = await fetchGroupRows(`${location.origin}/api/episodes?title=${titleId}&group=${n}`, 1);
+        } catch {
+          break;
+        }
+        if (rows.length === 0) break;
+        all.push(...rows);
+        await (0,misc/* sleep */.yy)(150);
+      }
+    }
+    if (all.length === 0) {
+      all.push(...Array.from(document.querySelectorAll(EP_SELECTOR)));
+    }
+  }
+  const seen = /* @__PURE__ */ new Set();
+  const list = all.filter((a) => seen.has(a.href) ? false : (seen.add(a.href), true));
+  if (list.length === 0) {
+    loglevel_default().error("[mostreader] \u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E23\u0E32\u0E22\u0E0A\u0E37\u0E48\u0E2D\u0E15\u0E2D\u0E19\u0E02\u0E2D\u0E07\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E19\u0E35\u0E49 \u0E42\u0E04\u0E23\u0E07\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E2B\u0E19\u0E49\u0E32\u0E40\u0E27\u0E47\u0E1A\u0E2B\u0E23\u0E37\u0E2D API \u0E2D\u0E32\u0E08\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19");
+    throw new Error("\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E23\u0E32\u0E22\u0E0A\u0E37\u0E48\u0E2D\u0E15\u0E2D\u0E19\u0E02\u0E2D\u0E07\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E19\u0E35\u0E49");
+  }
+  const expected = expectedChapterCount();
+  if (expected !== null && expected !== list.length) {
+    loglevel_default().warn(`[mostreader] \u0E40\u0E27\u0E47\u0E1A\u0E41\u0E08\u0E49\u0E07\u0E27\u0E48\u0E32\u0E21\u0E35 ${expected} \u0E15\u0E2D\u0E19 \u0E41\u0E15\u0E48\u0E14\u0E36\u0E07\u0E2A\u0E32\u0E23\u0E1A\u0E31\u0E0D\u0E44\u0E14\u0E49 ${list.length} \u0E15\u0E2D\u0E19`);
+  }
+  return list;
+}
+function dropDuplicatedHeading(content, chapterName) {
+  const name = norm(chapterName);
+  const first = content.querySelector("p");
+  if (!name || !first || first.children.length > 0) return;
+  const raw = (first.textContent ?? "").trim();
+  if (norm(raw) === name) {
+    first.remove();
+  } else if (raw.startsWith(name)) {
+    first.textContent = raw.slice(name.length).trimStart();
+  }
+}
+function logLockedSummary(lockedNames, skippedUntried, limit) {
+  const total = lockedNames.length + skippedUntried;
+  if (total === 0) return;
+  const sample = lockedNames.slice(0, 3).join(", ");
+  let msg = `[mostreader] \u0E02\u0E49\u0E32\u0E21 ${total} \u0E15\u0E2D\u0E19\u0E40\u0E1E\u0E23\u0E32\u0E30\u0E15\u0E49\u0E2D\u0E07\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04`;
+  if (sample) msg += ` (\u0E40\u0E0A\u0E48\u0E19 ${sample}${lockedNames.length > 3 ? " ..." : ""})`;
+  if (skippedUntried > 0) {
+    msg += ` \u0E42\u0E14\u0E22 ${skippedUntried} \u0E15\u0E2D\u0E19\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E25\u0E2D\u0E07\u0E14\u0E36\u0E07 \u0E40\u0E1E\u0E23\u0E32\u0E30 ${limit} \u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E40\u0E2A\u0E35\u0E22\u0E40\u0E2B\u0E23\u0E35\u0E22\u0E0D\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E15\u0E34\u0E14 paywall \u0E15\u0E48\u0E2D\u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07`;
+  }
+  msg += " \u0E2A\u0E04\u0E23\u0E34\u0E1B\u0E15\u0E4C\u0E44\u0E21\u0E48\u0E01\u0E14\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04\u0E43\u0E2B\u0E49 \u0E2B\u0E32\u0E01\u0E15\u0E49\u0E2D\u0E07\u0E01\u0E32\u0E23\u0E15\u0E2D\u0E19\u0E40\u0E2B\u0E25\u0E48\u0E32\u0E19\u0E35\u0E49 \u0E43\u0E2B\u0E49\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04\u0E43\u0E19\u0E40\u0E27\u0E47\u0E1A\u0E01\u0E48\u0E2D\u0E19 \u0E41\u0E25\u0E49\u0E27\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E43\u0E2B\u0E21\u0E48 (\u0E16\u0E49\u0E32\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04\u0E44\u0E27\u0E49\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E1A\u0E32\u0E07\u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E2D\u0E22\u0E39\u0E48\u0E17\u0E49\u0E32\u0E22\u0E2A\u0E38\u0E14 \u0E43\u0E2B\u0E49\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E0A\u0E48\u0E27\u0E07\u0E15\u0E2D\u0E19\u0E19\u0E31\u0E49\u0E19\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E41\u0E22\u0E01)";
+  loglevel_default().warn(msg);
+}
+const mostreader = async () => {
+  const lockedNames = [];
+  let skippedUntried = 0;
+  let paywallStreak = 0;
+  const title = norm(document.querySelector("main h1")?.textContent);
+  if (!title) {
+    loglevel_default().error("[mostreader] \u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E0A\u0E37\u0E48\u0E2D\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07 (main h1) \u0E42\u0E04\u0E23\u0E07\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E2B\u0E19\u0E49\u0E32\u0E40\u0E27\u0E47\u0E1A\u0E2D\u0E32\u0E08\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19");
+    throw new Error("\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E0A\u0E37\u0E48\u0E2D\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07");
+  }
+  const cover = document.querySelector('meta[property="og:image"]')?.content;
+  const introDom = document.querySelector('div[x-data*="expanded"] > div') ?? document.querySelector("main section div.line-clamp-4");
+  const aList = await getChapterAnchors();
+  const paidUrls = new Set(
+    aList.filter((a) => a.querySelector(".ep-badge.ep-paid")).map((a) => a.href)
+  );
+  return (0,template/* mkRuleClass */.N)({
+    bookUrl: document.location.href,
+    bookname: title,
+    author: "",
+    // หน้าเว็บไม่แสดงชื่อผู้แต่ง
+    language: "th",
+    introDom,
+    introDomPatch: (dom) => dom,
+    coverUrl: cover || null,
+    aList,
+    getAName: (a) => a.getAttribute("title")?.trim() || norm(a.querySelector("span.truncate")?.textContent) || norm(a.textContent),
+    concurrencyLimit: 3,
+    sleepTime: 300,
+    maxSleepTime: 800,
+    overrideConstructor: (classThis) => {
+      const rule = classThis;
+      const original = rule.postHook.bind(rule);
+      rule.postHook = () => {
+        logLockedSummary(lockedNames, skippedUntried, paywallStreakLimit());
+        lockedNames.length = 0;
+        skippedUntried = 0;
+        paywallStreak = 0;
+        original();
+      };
+    },
+    getContentFromUrl: async (chapterUrl, chapterName, charset) => {
+      const limit = paywallStreakLimit();
+      if (limit > 0 && paywallStreak >= limit && paidUrls.has(chapterUrl)) {
+        skippedUntried++;
+        throw new Chapter/* ChapterAbortError */.g(
+          `\u0E02\u0E49\u0E32\u0E21\u0E42\u0E14\u0E22\u0E44\u0E21\u0E48\u0E14\u0E36\u0E07: \u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E40\u0E2A\u0E35\u0E22\u0E40\u0E2B\u0E23\u0E35\u0E22\u0E0D ${limit} \u0E15\u0E2D\u0E19\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E15\u0E34\u0E14 paywall \u0E15\u0E48\u0E2D\u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07`
+        );
+      }
+      const doc = await (0,http.getHtmlDOM)(chapterUrl, charset);
+      const content = doc.querySelector("#novel-content");
+      if (!content) {
+        if (doc.querySelector('[x-data^="paywallHandler"]') || /ปลดล็อค/.test(doc.querySelector("article")?.textContent ?? "")) {
+          lockedNames.push(chapterName ?? chapterUrl);
+          if (paidUrls.has(chapterUrl)) paywallStreak++;
+          throw new Chapter/* ChapterAbortError */.g("\u0E15\u0E2D\u0E19\u0E19\u0E35\u0E49\u0E15\u0E49\u0E2D\u0E07\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04 (\u0E43\u0E0A\u0E49\u0E40\u0E2B\u0E23\u0E35\u0E22\u0E0D\u0E2B\u0E23\u0E37\u0E2D\u0E40\u0E02\u0E49\u0E32\u0E2A\u0E39\u0E48\u0E23\u0E30\u0E1A\u0E1A) \u0E02\u0E49\u0E32\u0E21\u0E15\u0E2D\u0E19\u0E19\u0E35\u0E49");
+        }
+        throw new Error("\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E40\u0E19\u0E37\u0E49\u0E2D\u0E2B\u0E32\u0E15\u0E2D\u0E19 (#novel-content) \u0E42\u0E04\u0E23\u0E07\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E2B\u0E19\u0E49\u0E32\u0E40\u0E27\u0E47\u0E1A\u0E2D\u0E32\u0E08\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19");
+      }
+      if (norm(content.textContent).length === 0) {
+        throw new Error("\u0E40\u0E19\u0E37\u0E49\u0E2D\u0E2B\u0E32\u0E15\u0E2D\u0E19\u0E27\u0E48\u0E32\u0E07\u0E40\u0E1B\u0E25\u0E48\u0E32 (#novel-content \u0E44\u0E21\u0E48\u0E21\u0E35\u0E02\u0E49\u0E2D\u0E04\u0E27\u0E32\u0E21)");
+      }
+      paywallStreak = 0;
+      const { source, unknown } = await decodeMostReader(content, doc);
+      if (unknown > 0) {
+        loglevel_default().warn(
+          `[mostreader] \u0E16\u0E2D\u0E14\u0E23\u0E2B\u0E31\u0E2A\u0E15\u0E31\u0E27\u0E2D\u0E31\u0E01\u0E29\u0E23\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49 ${unknown} \u0E15\u0E31\u0E27 (\u0E27\u0E34\u0E18\u0E35: ${source}) \u0E15\u0E2D\u0E19: ${chapterName ?? chapterUrl} \u0E15\u0E32\u0E23\u0E32\u0E07\u0E1F\u0E2D\u0E19\u0E15\u0E4C\u0E02\u0E2D\u0E07\u0E40\u0E27\u0E47\u0E1A\u0E2D\u0E32\u0E08\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19`
+        );
+      }
+      dropDuplicatedHeading(content, chapterName);
+      return content;
+    },
+    contentPatch: (content) => {
+      (0,dom.rm)("script, style, iframe, ins, button, svg", true, content);
+      return content;
+    }
+  });
+};
 
 
 /***/ },
@@ -37216,6 +37664,9 @@ const sleepTime = {
 const maxSleepTime = {
   value: 2e3
 };
+const mostreaderPaywallLimit = {
+  value: 10
+};
 const enableCustomFinishCallback = true;
 const enableCustomChapterFilter = true;
 const enableCustomSaveOptions = true;
@@ -37265,6 +37716,7 @@ async function getCustomEnableSaveToArchiveOrg() {
 /* harmony export */   "WZ", 0, /* binding */ customDownload,
 /* harmony export */   "Xl", 0, /* binding */ sleepTime,
 /* harmony export */   "Zz", 0, /* binding */ EpubDownload,
+/* harmony export */   "cb", 0, /* binding */ mostreaderPaywallLimit,
 /* harmony export */   "ri", 0, /* binding */ concurrencyLimit,
 /* harmony export */   "w1", 0, /* binding */ iconSetting
 /* harmony export */ ]);
