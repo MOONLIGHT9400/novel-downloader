@@ -321,7 +321,9 @@
     "*://browniee.online/novel/*/",
     "*://www.browniee.online/novel/*/",
     "*://readrealm.co/novel/*",
-    "*://www.readrealm.co/novel/*"
+    "*://www.readrealm.co/novel/*",
+    "*://mostreader.co/info/*",
+    "*://www.mostreader.co/info/*"
   ],
   "include": [
     "/^https?:\\/\\/(?:www\\.)?booktoki\\d+\\.com\\/novel\\//",
@@ -417,7 +419,9 @@
     "*://browniee.online/novel/*/*/",
     "*://www.browniee.online/novel/*/*/",
     "*://readrealm.co/novel/chapter/*",
-    "*://www.readrealm.co/novel/chapter/*"
+    "*://www.readrealm.co/novel/chapter/*",
+    "*://mostreader.co/info/*/chapters*",
+    "*://www.mostreader.co/info/*/chapters*"
   ],
   "grant": [
     "unsafeWindow",
