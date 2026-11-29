@@ -955,6 +955,12 @@ export async function getRule(): Promise<BaseRuleClass> {
       ruleClass = await readrealm();
       break;
     }
+    case "mostreader.co":
+    case "www.mostreader.co": {
+      const { mostreader } = await import("../rules/onePage/mostreader");
+      ruleClass = await mostreader();
+      break;
+    }
     default: {
       // booktoki 多域名匹配 (booktokiNNN.com)
       if (/^booktoki\d+\.com$/.test(host) || /^www\.booktoki\d+\.com$/.test(host)) {
