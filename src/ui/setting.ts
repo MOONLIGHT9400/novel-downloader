@@ -13,7 +13,8 @@ import {
   customDownload,
   concurrencyLimit,
   sleepTime,
-  maxSleepTime
+  maxSleepTime,
+  mostreaderPaywallLimit
 } from "../setting";
 import FilterTab, {
   FilterSetting as filterSettingGlobal,
@@ -43,6 +44,7 @@ export const app = createApp({
       concurrencyLimit?: number;
       sleepTime?: number;
       maxSleepTime?: number;
+      mostreaderPaywallLimit?: number;
       enableTestPage?: boolean;
       chooseSaveOption?: string;
       filterSetting?: filterSettingGlobal;
@@ -148,6 +150,8 @@ export const app = createApp({
     sleepTime.value = setting.sleepTime ?? sleepTime.value;
     setting.maxSleepTime = GM_getValue('maxSleepTime', maxSleepTime.value);
     maxSleepTime.value = setting.maxSleepTime ?? maxSleepTime.value;
+    setting.mostreaderPaywallLimit = GM_getValue('mostreaderPaywallLimit', mostreaderPaywallLimit.value);
+    mostreaderPaywallLimit.value = setting.mostreaderPaywallLimit ?? mostreaderPaywallLimit.value;
     setting.enableTestPage = GM_getValue('enableTestPage', false);
     setting.chooseSaveOption = GM_getValue('chooseSaveOption', 'null');
     setting.filterSetting = GM_getValue('filterSetting', undefined);
@@ -235,6 +239,10 @@ export const app = createApp({
           maxSleepTime.value = config.maxSleepTime;
           log.info(`[Init]maxSleepTime: ${maxSleepTime.value}`);
         }
+        if (typeof config.mostreaderPaywallLimit === "number") {
+          mostreaderPaywallLimit.value = config.mostreaderPaywallLimit;
+          log.info(`[Init]mostreaderPaywallLimit: ${mostreaderPaywallLimit.value}`);
+        }
       }
       function setCustomSaveOption() {
         (unsafeWindow as UnsafeWindow).saveOptions = curSaveOption();
@@ -271,6 +279,7 @@ export const app = createApp({
         GM_setValue('concurrencyLimit', config.concurrencyLimit);
         GM_setValue('sleepTime', config.sleepTime);
         GM_setValue('maxSleepTime', config.maxSleepTime);
+        GM_setValue('mostreaderPaywallLimit', config.mostreaderPaywallLimit);
         GM_setValue('enableTestPage', config.enableTestPage);
         GM_setValue('chooseSaveOption', config.chooseSaveOption);
         GM_setValue('filterSetting', config.filterSetting);

@@ -73,6 +73,21 @@
           <mdui-divider></mdui-divider>
 
           <div class="setting-section">
+            <h3 class="section-title">MostReader</h3>
+            <mdui-text-field
+              :value="setting.mostreaderPaywallLimit"
+              @input="setting.mostreaderPaywallLimit = Number($event.target.value)"
+              label="หยุดลองดึงตอนเสียเหรียญเมื่อติด paywall ต่อเนื่อง (ตอน, 0 = ลองทุกตอน)"
+              type="number"
+              min="0"
+              variant="outlined"
+              class="full-width-field"
+            ></mdui-text-field>
+          </div>
+
+          <mdui-divider></mdui-divider>
+
+          <div class="setting-section">
             <h3 class="section-title">自定义保存参数</h3>
             <mdui-radio-group :value="setting.chooseSaveOption" @change="setting.chooseSaveOption = $event.target.value">
               <mdui-radio
