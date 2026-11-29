@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1308
+// @version        5.2.1309
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -6221,7 +6221,7 @@ var code = `<div id="button-div" class="button-div">
       <button class="nd-fab" v-on:click="startButtonClick">
         <img v-bind:src="imgStart" alt="start">
       </button>
-      <button v-if="isSettingSeen" class="nd-fab nd-fab-small" v-on:click="settingButtonClick" title="设置">
+      <button v-if="isSettingSeen" class="nd-fab nd-fab-small" v-on:click="settingButtonClick" title="ตั้งค่า">
         <img v-bind:src="imgSetting" alt="setting">
       </button>
     </div>
@@ -6269,10 +6269,10 @@ var save_misc = __webpack_require__("./src/save/misc.ts");
 var ChapterList_code = `<div>
   <div v-if="loading">
     <div class="chapter-list-loading">
-      <h2 v-if="failed" style="color: rgb(var(--mdui-color-error, 179,38,30));">加载章节失败！</h2>
+      <h2 v-if="failed" style="color: rgb(var(--mdui-color-error, 179,38,30));">โหลดรายการตอนไม่สำเร็จ!</h2>
       <div v-else style="display:flex;flex-direction:column;align-items:center;gap:16px;">
         <div class="nd-spinner"></div>
-        <h2>正在载入章节列表中，请耐心等待……</h2>
+        <h2>กำลังโหลดรายการตอน กรุณารอสักครู่...</h2>
       </div>
     </div>
   </div>
@@ -6399,12 +6399,12 @@ var FilterTab = __webpack_require__("./src/ui/FilterTab.css");
 var FilterTab_code = `<div>
   <div class="setting-section filter-setting">
     <div v-if="filterType !== 'null'" class="filter-input">
-      <mdui-text-field :value="arg" @input="arg = \$event.target.value" label="请输入过滤的条件" variant="outlined" style="width: 100%;"></mdui-text-field>
+      <mdui-text-field :value="arg" @input="arg = \$event.target.value" label="ใส่เงื่อนไขการกรอง" variant="outlined" style="width: 100%;"></mdui-text-field>
     </div>
     
     <div class="filter-setter">
 <div class="setting-item">
-        <span class="setting-label">当前过滤方法：</span>
+        <span class="setting-label">วิธีกรองปัจจุบัน:</span>
         <mdui-select :value="filterType" @change="filterType = \$event.target.value" variant="outlined">
           <mdui-menu-item v-for="filterOption in filterOptionList" v-bind:value="filterOption[0]">{{ filterOption[1]["abbreviation"] }}</mdui-menu-item>
         </mdui-select>
@@ -6412,7 +6412,7 @@ var FilterTab_code = `<div>
 
       <div class="setting-switches" style="margin-top: 12px;">
         <div class="setting-item" @click="hiddenBad = !hiddenBad">
-          <span class="setting-label">只显示符合条件章节</span>
+          <span class="setting-label">แสดงเฉพาะตอนที่ตรงเงื่อนไข</span>
           <mdui-switch :checked="hiddenBad" @change="hiddenBad = \$event.target.checked" @click.stop></mdui-switch>
         </div>
       </div>
@@ -6442,8 +6442,8 @@ const filterOptionDict = {
     raw: () => {
       return () => true;
     },
-    description: "<p>\u4E0D\u5E94\u7528\u4EFB\u4F55\u8FC7\u6EE4\u5668\uFF08\u9ED8\u8BA4\uFF09</p>",
-    abbreviation: "\u65E0"
+    description: "<p>\u0E44\u0E21\u0E48\u0E43\u0E0A\u0E49\u0E15\u0E31\u0E27\u0E01\u0E23\u0E2D\u0E07\u0E43\u0E14\u0E46 (\u0E04\u0E48\u0E32\u0E40\u0E23\u0E34\u0E48\u0E21\u0E15\u0E49\u0E19)</p>",
+    abbreviation: "\u0E44\u0E21\u0E48\u0E01\u0E23\u0E2D\u0E07"
   },
   // 基于章节序号过滤
   number: {
@@ -6511,8 +6511,8 @@ const filterOptionDict = {
         return ss.map((s) => match(s, n)).some((b) => b);
       };
     },
-    description: "<p>\u57FA\u4E8E\u7AE0\u8282\u5E8F\u53F7\u8FC7\u6EE4\uFF0C\u7AE0\u8282\u5E8F\u53F7\u53EF\u901A\u8FC7\u7AE0\u8282\u6807\u9898\u60AC\u505C\u67E5\u770B\u3002</p><p>\u652F\u6301\u4EE5\u4E0B\u683C\u5F0F\uFF1A13, 1-5, 2-, -89\u3002\u53EF\u901A\u8FC7\u5206\u53F7\uFF08,\uFF09\u4F7F\u7528\u591A\u4E2A\u8868\u8FBE\u5F0F\u3002</p>",
-    abbreviation: "\u7AE0\u8282\u5E8F\u53F7"
+    description: "<p>\u0E01\u0E23\u0E2D\u0E07\u0E15\u0E32\u0E21\u0E25\u0E33\u0E14\u0E31\u0E1A\u0E15\u0E2D\u0E19 \u0E14\u0E39\u0E25\u0E33\u0E14\u0E31\u0E1A\u0E02\u0E2D\u0E07\u0E41\u0E15\u0E48\u0E25\u0E30\u0E15\u0E2D\u0E19\u0E44\u0E14\u0E49\u0E42\u0E14\u0E22\u0E41\u0E15\u0E30\u0E04\u0E49\u0E32\u0E07\u0E17\u0E35\u0E48\u0E0A\u0E37\u0E48\u0E2D\u0E15\u0E2D\u0E19</p><p>\u0E23\u0E39\u0E1B\u0E41\u0E1A\u0E1A\u0E17\u0E35\u0E48\u0E23\u0E2D\u0E07\u0E23\u0E31\u0E1A: 13, 1-5, 2-, -89 \u0E43\u0E0A\u0E49\u0E2B\u0E25\u0E32\u0E22\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02\u0E1E\u0E23\u0E49\u0E2D\u0E21\u0E01\u0E31\u0E19\u0E44\u0E14\u0E49\u0E42\u0E14\u0E22\u0E04\u0E31\u0E48\u0E19\u0E14\u0E49\u0E27\u0E22\u0E40\u0E04\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E2B\u0E21\u0E32\u0E22\u0E08\u0E38\u0E25\u0E20\u0E32\u0E04 (,)</p>",
+    abbreviation: "\u0E25\u0E33\u0E14\u0E31\u0E1A\u0E15\u0E2D\u0E19"
   },
   // 包含有相应名称章节
   baseOnString: {
@@ -6521,8 +6521,8 @@ const filterOptionDict = {
         return chapter && chapter.chapterName?.includes(arg) || false;
       };
     },
-    description: "<p>\u8FC7\u6EE4\u51FA\u6240\u6709\u5305\u542B\u8FC7\u6EE4\u6761\u4EF6\u5B57\u7B26\u7684\u7AE0\u8282</p>",
-    abbreviation: "\u7AE0\u8282\u6807\u9898"
+    description: "<p>\u0E01\u0E23\u0E2D\u0E07\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E0A\u0E37\u0E48\u0E2D\u0E21\u0E35\u0E02\u0E49\u0E2D\u0E04\u0E27\u0E32\u0E21\u0E15\u0E32\u0E21\u0E40\u0E07\u0E37\u0E48\u0E2D\u0E19\u0E44\u0E02</p>",
+    abbreviation: "\u0E0A\u0E37\u0E48\u0E2D\u0E15\u0E2D\u0E19"
   }
 };
 function getFunctionBody(fn) {
@@ -6623,46 +6623,46 @@ var log = __webpack_require__("./src/log.ts");
 ;// ./src/ui/setting.html
 // Module
 var setting_code = `<div>
-  <mdui-dialog v-bind:open="openStatus === 'true'" headline="设置" close-on-esc v-on:closed="onSettingClosed(\$event)" class="nd-setting-dialog">
+  <mdui-dialog v-bind:open="openStatus === 'true'" headline="ตั้งค่า" close-on-esc v-on:closed="onSettingClosed(\$event)" class="nd-setting-dialog">
     <div id="nd-setting" class="nd-setting">
       <mdui-tabs v-bind:value="setting.currentTab" v-on:change="onTabChange" variant="secondary" full-width>
-        <mdui-tab value="tab-1">基本设置</mdui-tab>
-        <mdui-tab value="tab-2">自定义筛选条件</mdui-tab>
-        <mdui-tab v-if="setting.enableTestPage" value="tab-3">抓取测试</mdui-tab>
-        <mdui-tab v-if="setting.enableTestPage" value="tab-4">日志</mdui-tab>
+        <mdui-tab value="tab-1">การตั้งค่าพื้นฐาน</mdui-tab>
+        <mdui-tab value="tab-2">ตัวกรองตอน</mdui-tab>
+        <mdui-tab v-if="setting.enableTestPage" value="tab-3">ทดสอบดึงข้อมูล</mdui-tab>
+        <mdui-tab v-if="setting.enableTestPage" value="tab-4">บันทึก (Log)</mdui-tab>
 
         <mdui-tab-panel id="nd-setting-tab-1" slot="panel" value="tab-1" class="tab-panel">
           <div class="setting-section">
             <div class="setting-switches">
               <div class="setting-item" @click="setting.enableDebug = !setting.enableDebug">
-                <span class="setting-label">启用调试模式（输出更详细日志）</span>
+                <span class="setting-label">เปิดโหมดดีบัก (แสดง log ละเอียดขึ้น)</span>
                 <mdui-switch :checked="setting.enableDebug" @change="setting.enableDebug = \$event.target.checked" @click.stop></mdui-switch>
               </div>
               <div class="setting-item" @click="setting.TxtDownload = !setting.TxtDownload">
-                <span class="setting-label">下载 Txt 文件</span>
+                <span class="setting-label">ดาวน์โหลดไฟล์ Txt</span>
                 <mdui-switch :checked="setting.TxtDownload" @change="setting.TxtDownload = \$event.target.checked" @click.stop></mdui-switch>
               </div>
               <div class="setting-item" @click="setting.EpubDownload = !setting.EpubDownload">
-                <span class="setting-label">下载 Epub 文件</span>
+                <span class="setting-label">ดาวน์โหลดไฟล์ Epub</span>
                 <mdui-switch :checked="setting.EpubDownload" @change="setting.EpubDownload = \$event.target.checked" @click.stop></mdui-switch>
               </div>
               <div class="setting-item" @click="setting.enableTestPage = !setting.enableTestPage">
-                <span class="setting-label">启用测试视图</span>
+                <span class="setting-label">เปิดหน้าทดสอบ</span>
                 <mdui-switch :checked="setting.enableTestPage" @change="setting.enableTestPage = \$event.target.checked" @click.stop></mdui-switch>
               </div>
 
           <mdui-divider></mdui-divider>
 
           <div class="setting-section">
-            <h3 class="section-title">自定义下载参数</h3>
+            <h3 class="section-title">ตั้งค่าการดาวน์โหลดเอง</h3>
             <div class="setting-item" @click="setting.customDownload = !setting.customDownload">
-              <span class="setting-label">启用自定义下载设置</span>
+              <span class="setting-label">เปิดใช้การตั้งค่าดาวน์โหลดเอง</span>
               <mdui-switch :checked="setting.customDownload" @change="setting.customDownload = \$event.target.checked" @click.stop></mdui-switch>
             </div>
             <div class="setting-grid" v-show="setting.customDownload">
-              <mdui-text-field :value="setting.concurrencyLimit" @input="setting.concurrencyLimit = Number(\$event.target.value)" label="并行下载线程数" type="number" variant="outlined"></mdui-text-field>
-              <mdui-text-field :value="setting.sleepTime" @input="setting.sleepTime = Number(\$event.target.value)" label="下载间隔 (ms)" type="number" variant="outlined"></mdui-text-field>
-              <mdui-text-field :value="setting.maxSleepTime" @input="setting.maxSleepTime = Number(\$event.target.value)" variant="outlined" class="full-width-field"></mdui-text-field>
+              <mdui-text-field :value="setting.concurrencyLimit" @input="setting.concurrencyLimit = Number(\$event.target.value)" label="จำนวนตอนที่ดาวน์โหลดพร้อมกัน" type="number" variant="outlined"></mdui-text-field>
+              <mdui-text-field :value="setting.sleepTime" @input="setting.sleepTime = Number(\$event.target.value)" label="ระยะเวลาพักระหว่างตอน (ms)" type="number" variant="outlined"></mdui-text-field>
+              <mdui-text-field :value="setting.maxSleepTime" @input="setting.maxSleepTime = Number(\$event.target.value)" label="ระยะเวลาพักสูงสุด (ms)" type="number" variant="outlined" class="full-width-field"></mdui-text-field>
             </div>
           </div>
 
@@ -6676,7 +6676,7 @@ var setting_code = `<div>
           <mdui-divider></mdui-divider>
 
           <div class="setting-section">
-            <h3 class="section-title">自定义保存参数</h3>
+            <h3 class="section-title">ตั้งค่าการบันทึกไฟล์เอง</h3>
             <mdui-radio-group :value="setting.chooseSaveOption" @change="setting.chooseSaveOption = \$event.target.value">
               <mdui-radio v-for="item of saveOptions" v-bind:key="item.key" v-bind:value="item.key">{{ item.value }}</mdui-radio>
             </mdui-radio-group>
@@ -6697,8 +6697,8 @@ var setting_code = `<div>
       </mdui-tabs>
     </div>
 
-    <mdui-button slot="action" variant="text" v-on:click="closeSetting">取消</mdui-button>
-    <mdui-button slot="action" variant="tonal" v-on:click="closeAndSaveSetting">保存</mdui-button>
+    <mdui-button slot="action" variant="text" v-on:click="closeSetting">ยกเลิก</mdui-button>
+    <mdui-button slot="action" variant="tonal" v-on:click="closeAndSaveSetting">บันทึก</mdui-button>
   </mdui-dialog>
 </div>
 `;
@@ -6969,10 +6969,10 @@ const app = (0,external_Vue_.createApp)({
     const setting = (0,external_Vue_.reactive)({});
     let settingBackup = {};
     const saveOptions = [
-      { key: "null", value: "\u4E0D\u4F7F\u7528\u81EA\u5B9A\u4E49\u4FDD\u5B58\u53C2\u6570", options: {} },
+      { key: "null", value: "\u0E44\u0E21\u0E48\u0E43\u0E0A\u0E49\u0E01\u0E32\u0E23\u0E15\u0E31\u0E49\u0E07\u0E04\u0E48\u0E32\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01\u0E41\u0E1A\u0E1A\u0E01\u0E33\u0E2B\u0E19\u0E14\u0E40\u0E2D\u0E07", options: {} },
       {
         key: "chapter_name",
-        value: "\u5C06\u7AE0\u8282\u540D\u79F0\u683C\u5F0F\u4FEE\u6539\u4E3A \u7B2Cxx\u7AE0 xxxx",
+        value: "\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19\u0E0A\u0E37\u0E48\u0E2D\u0E15\u0E2D\u0E19\u0E40\u0E1B\u0E47\u0E19\u0E23\u0E39\u0E1B\u0E41\u0E1A\u0E1A \u7B2Cxx\u7AE0 xxxx (\u0E20\u0E32\u0E29\u0E32\u0E08\u0E35\u0E19)",
         options: {
           getchapterName: (chapter) => {
             if (chapter.chapterName) {
@@ -6985,7 +6985,7 @@ const app = (0,external_Vue_.createApp)({
       },
       {
         key: "txt_space",
-        value: "txt\u6587\u6863\u6BCF\u4E2A\u81EA\u7136\u6BB5\u524D\u52A0\u4E24\u4E2A\u7A7A\u683C",
+        value: "\u0E44\u0E1F\u0E25\u0E4C txt: \u0E40\u0E27\u0E49\u0E19\u0E27\u0E23\u0E23\u0E04\u0E2B\u0E19\u0E49\u0E32\u0E17\u0E38\u0E01\u0E22\u0E48\u0E2D\u0E2B\u0E19\u0E49\u0E32",
         options: {
           genChapterText: (chapterName, contentText) => {
             contentText = contentText.split("\n").map((line) => {
@@ -7005,7 +7005,7 @@ ${contentText}
       },
       {
         key: "epub_space",
-        value: "epub\u6587\u6863\u5220\u9664\u7AE0\u8282\u7A7A\u884C",
+        value: "\u0E44\u0E1F\u0E25\u0E4C epub: \u0E25\u0E1A\u0E1A\u0E23\u0E23\u0E17\u0E31\u0E14\u0E27\u0E48\u0E32\u0E07\u0E43\u0E19\u0E15\u0E2D\u0E19",
         options: {
           genChapterEpub: (contentXHTML) => {
             return contentXHTML.replaceAll("<p><br /></p>", "").replaceAll("<p><br/></p>", "").replaceAll(/(<br\s*\/?>\s*)+/g, "<br />");
@@ -7014,7 +7014,7 @@ ${contentText}
       },
       {
         key: "reverse_chapters",
-        value: "\u4FDD\u5B58\u7AE0\u8282\u65F6\u5012\u5E8F\u6392\u5217",
+        value: "\u0E40\u0E23\u0E35\u0E22\u0E07\u0E15\u0E2D\u0E19\u0E22\u0E49\u0E2D\u0E19\u0E01\u0E25\u0E31\u0E1A\u0E40\u0E21\u0E37\u0E48\u0E2D\u0E1A\u0E31\u0E19\u0E17\u0E36\u0E01 (\u0E15\u0E2D\u0E19\u0E25\u0E48\u0E32\u0E2A\u0E38\u0E14\u0E01\u0E48\u0E2D\u0E19)",
         options: {
           chapterSort: (a, b) => {
             if (a.chapterNumber > b.chapterNumber) {
@@ -7256,7 +7256,7 @@ const button_app = (0,external_Vue_.createApp)({
   methods: {
     startButtonClick() {
       if (window.downloading) {
-        alert("\u6B63\u5728\u4E0B\u8F7D\u4E2D\uFF0C\u8BF7\u8010\u5FC3\u7B49\u5F85\u2026\u2026");
+        alert("\u0E01\u0E33\u0E25\u0E31\u0E07\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E2D\u0E22\u0E39\u0E48 \u0E01\u0E23\u0E38\u0E13\u0E32\u0E23\u0E2D\u0E2A\u0E31\u0E01\u0E04\u0E23\u0E39\u0E48...");
         return;
       }
       const self = this;
@@ -7293,7 +7293,7 @@ var dialog = __webpack_require__("./src/ui/dialog.css");
 // Module
 var dialog_code = `<mdui-dialog v-bind:open="myPrivateStatus" v-bind:headline="dialogTitle" close-on-overlay-click close-on-esc v-on:closed="onDialogClosed(\$event)">
   <slot></slot>
-  <button slot="header" v-on:click="dialogClose" class="nd-dialog-close" title="关闭">&times;</button>
+  <button slot="header" v-on:click="dialogClose" class="nd-dialog-close" title="ปิด">&times;</button>
 </mdui-dialog>
 `;
 // Exports
@@ -37755,7 +37755,7 @@ var code = `<div>
   <div v-if="ntProgressSeen" id="nd-progress">
     <div v-if="chapterProgressSeen" id="chapter-progress-wrapper">
       <div class="nd-progress-text-container">
-        <span id="chapter-count">下载进度：{{ finishedChapterNumber }} / {{ totalChapterNumber }}</span>
+        <span id="chapter-count">ความคืบหน้า: {{ finishedChapterNumber }} / {{ totalChapterNumber }}</span>
         <span v-if="etaText" id="chapter-eta">{{ etaText }}</span>
       </div>
       <div id="chapter-progress-inner">
@@ -37840,7 +37840,7 @@ const app = (0,external_Vue_.createApp)({
       return !!(this.chapterProgressSeen || this.zipProgressSeen);
     },
     chapterProgressTitle() {
-      return `\u7AE0\u8282\uFF1A${this.finishedChapterNumber}/${this.totalChapterNumber}`;
+      return `\u0E15\u0E2D\u0E19: ${this.finishedChapterNumber}/${this.totalChapterNumber}`;
     },
     etaText() {
       if (this.finishedChapterNumber < 1 || this.totalRequestTime <= 0 || this.totalChapterNumber <= this.finishedChapterNumber) {
