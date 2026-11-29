@@ -98,7 +98,7 @@ export const app = createApp({
       return !!(this.chapterProgressSeen || this.zipProgressSeen);
     },
     chapterProgressTitle() {
-      return `章节：${this.finishedChapterNumber}/${this.totalChapterNumber}`;
+      return `ตอน: ${this.finishedChapterNumber}/${this.totalChapterNumber}`;
     },
     etaText(): string {
       if (

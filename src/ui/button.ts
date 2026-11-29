@@ -31,7 +31,7 @@ export const app = createApp({
   methods: {
     startButtonClick() {
       if ((window as GmWindow).downloading) {
-        alert("正在下载中，请耐心等待……");
+        alert("กำลังดาวน์โหลดอยู่ กรุณารอสักครู่...");
         return;
       }
 

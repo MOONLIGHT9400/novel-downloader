@@ -61,10 +61,10 @@ export const app = createApp({
     }
 
     const saveOptions: SaveOption[] = [
-      { key: "null", value: "不使用自定义保存参数", options: {} },
+      { key: "null", value: "ไม่ใช้การตั้งค่าบันทึกแบบกำหนดเอง", options: {} },
       {
         key: "chapter_name",
-        value: "将章节名称格式修改为 第xx章 xxxx",
+        value: "เปลี่ยนชื่อตอนเป็นรูปแบบ 第xx章 xxxx (ภาษาจีน)",
         options: {
           getchapterName: (chapter) => {
             if (chapter.chapterName) {
@@ -79,7 +79,7 @@ export const app = createApp({
       },
       {
         key: "txt_space",
-        value: "txt文档每个自然段前加两个空格",
+        value: "ไฟล์ txt: เว้นวรรคหน้าทุกย่อหน้า",
         options: {
           genChapterText: (chapterName, contentText) => {
             contentText = contentText
@@ -98,7 +98,7 @@ export const app = createApp({
       },
       {
         key: "epub_space",
-        value: "epub文档删除章节空行",
+        value: "ไฟล์ epub: ลบบรรทัดว่างในตอน",
         options: {
           genChapterEpub: (contentXHTML) => {
             return contentXHTML.replaceAll("<p><br /></p>", "")
@@ -109,7 +109,7 @@ export const app = createApp({
       },
       {
         key: "reverse_chapters",
-        value: "保存章节时倒序排列",
+        value: "เรียงตอนย้อนกลับเมื่อบันทึก (ตอนล่าสุดก่อน)",
         options: {
           chapterSort: (a, b) => {
             if (a.chapterNumber > b.chapterNumber) {

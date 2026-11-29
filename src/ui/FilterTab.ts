@@ -28,8 +28,8 @@ export const filterOptionDict: FilterOptionDict = {
     raw: () => {
       return () => true;
     },
-    description: "<p>不应用任何过滤器（默认）</p>",
-    abbreviation: "无",
+    description: "<p>ไม่ใช้ตัวกรองใดๆ (ค่าเริ่มต้น)</p>",
+    abbreviation: "ไม่กรอง",
   },
   // 基于章节序号过滤
   number: {
@@ -102,8 +102,8 @@ export const filterOptionDict: FilterOptionDict = {
       };
     },
     description:
-      "<p>基于章节序号过滤，章节序号可通过章节标题悬停查看。</p><p>支持以下格式：13, 1-5, 2-, -89。可通过分号（,）使用多个表达式。</p>",
-    abbreviation: "章节序号",
+      "<p>กรองตามลำดับตอน ดูลำดับของแต่ละตอนได้โดยแตะค้างที่ชื่อตอน</p><p>รูปแบบที่รองรับ: 13, 1-5, 2-, -89 ใช้หลายเงื่อนไขพร้อมกันได้โดยคั่นด้วยเครื่องหมายจุลภาค (,)</p>",
+    abbreviation: "ลำดับตอน",
   },
   // 包含有相应名称章节
   baseOnString: {
@@ -112,8 +112,8 @@ export const filterOptionDict: FilterOptionDict = {
         return (chapter && chapter.chapterName?.includes(arg)) || false;
       };
     },
-    description: "<p>过滤出所有包含过滤条件字符的章节</p>",
-    abbreviation: "章节标题",
+    description: "<p>กรองเฉพาะตอนที่ชื่อมีข้อความตามเงื่อนไข</p>",
+    abbreviation: "ชื่อตอน",
   },
 };
 

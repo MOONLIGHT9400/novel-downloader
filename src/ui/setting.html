@@ -1,7 +1,7 @@
 <div>
   <mdui-dialog
     v-bind:open="openStatus === 'true'"
-    headline="设置"
+    headline="ตั้งค่า"
     close-on-esc
     v-on:closed="onSettingClosed($event)"
     class="nd-setting-dialog"
@@ -13,57 +13,59 @@
         variant="secondary"
         full-width
       >
-        <mdui-tab value="tab-1">基本设置</mdui-tab>
-        <mdui-tab value="tab-2">自定义筛选条件</mdui-tab>
-        <mdui-tab v-if="setting.enableTestPage" value="tab-3">抓取测试</mdui-tab>
-        <mdui-tab v-if="setting.enableTestPage" value="tab-4">日志</mdui-tab>
+        <mdui-tab value="tab-1">การตั้งค่าพื้นฐาน</mdui-tab>
+        <mdui-tab value="tab-2">ตัวกรองตอน</mdui-tab>
+        <mdui-tab v-if="setting.enableTestPage" value="tab-3">ทดสอบดึงข้อมูล</mdui-tab>
+        <mdui-tab v-if="setting.enableTestPage" value="tab-4">บันทึก (Log)</mdui-tab>
 
         <mdui-tab-panel id="nd-setting-tab-1" slot="panel" value="tab-1" class="tab-panel">
           <div class="setting-section">
             <div class="setting-switches">
               <div class="setting-item" @click="setting.enableDebug = !setting.enableDebug">
-                <span class="setting-label">启用调试模式（输出更详细日志）</span>
+                <span class="setting-label">เปิดโหมดดีบัก (แสดง log ละเอียดขึ้น)</span>
                 <mdui-switch :checked="setting.enableDebug" @change="setting.enableDebug = $event.target.checked" @click.stop></mdui-switch>
               </div>
               <div class="setting-item" @click="setting.TxtDownload = !setting.TxtDownload">
-                <span class="setting-label">下载 Txt 文件</span>
+                <span class="setting-label">ดาวน์โหลดไฟล์ Txt</span>
                 <mdui-switch :checked="setting.TxtDownload" @change="setting.TxtDownload = $event.target.checked" @click.stop></mdui-switch>
               </div>
               <div class="setting-item" @click="setting.EpubDownload = !setting.EpubDownload">
-                <span class="setting-label">下载 Epub 文件</span>
+                <span class="setting-label">ดาวน์โหลดไฟล์ Epub</span>
                 <mdui-switch :checked="setting.EpubDownload" @change="setting.EpubDownload = $event.target.checked" @click.stop></mdui-switch>
               </div>
               <div class="setting-item" @click="setting.enableTestPage = !setting.enableTestPage">
-                <span class="setting-label">启用测试视图</span>
+                <span class="setting-label">เปิดหน้าทดสอบ</span>
                 <mdui-switch :checked="setting.enableTestPage" @change="setting.enableTestPage = $event.target.checked" @click.stop></mdui-switch>
               </div>
 
           <mdui-divider></mdui-divider>
 
           <div class="setting-section">
-            <h3 class="section-title">自定义下载参数</h3>
+            <h3 class="section-title">ตั้งค่าการดาวน์โหลดเอง</h3>
             <div class="setting-item" @click="setting.customDownload = !setting.customDownload">
-              <span class="setting-label">启用自定义下载设置</span>
+              <span class="setting-label">เปิดใช้การตั้งค่าดาวน์โหลดเอง</span>
               <mdui-switch :checked="setting.customDownload" @change="setting.customDownload = $event.target.checked" @click.stop></mdui-switch>
             </div>
             <div class="setting-grid" v-show="setting.customDownload">
               <mdui-text-field
                 :value="setting.concurrencyLimit"
                 @input="setting.concurrencyLimit = Number($event.target.value)"
-                label="并行下载线程数"
+                label="จำนวนตอนที่ดาวน์โหลดพร้อมกัน"
                 type="number"
                 variant="outlined"
               ></mdui-text-field>
               <mdui-text-field
                 :value="setting.sleepTime"
                 @input="setting.sleepTime = Number($event.target.value)"
-                label="下载间隔 (ms)"
+                label="ระยะเวลาพักระหว่างตอน (ms)"
                 type="number"
                 variant="outlined"
               ></mdui-text-field>
               <mdui-text-field
                 :value="setting.maxSleepTime"
                 @input="setting.maxSleepTime = Number($event.target.value)"
+                label="ระยะเวลาพักสูงสุด (ms)"
+                type="number"
                 variant="outlined"
                 class="full-width-field"
               ></mdui-text-field>
@@ -88,7 +90,7 @@
           <mdui-divider></mdui-divider>
 
           <div class="setting-section">
-            <h3 class="section-title">自定义保存参数</h3>
+            <h3 class="section-title">ตั้งค่าการบันทึกไฟล์เอง</h3>
             <mdui-radio-group :value="setting.chooseSaveOption" @change="setting.chooseSaveOption = $event.target.value">
               <mdui-radio
                 v-for="item of saveOptions"
@@ -123,7 +125,7 @@
       </mdui-tabs>
     </div>
 
-    <mdui-button slot="action" variant="text" v-on:click="closeSetting">取消</mdui-button>
-    <mdui-button slot="action" variant="tonal" v-on:click="closeAndSaveSetting">保存</mdui-button>
+    <mdui-button slot="action" variant="text" v-on:click="closeSetting">ยกเลิก</mdui-button>
+    <mdui-button slot="action" variant="tonal" v-on:click="closeAndSaveSetting">บันทึก</mdui-button>
   </mdui-dialog>
 </div>

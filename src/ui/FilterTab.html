@@ -4,7 +4,7 @@
       <mdui-text-field
         :value="arg"
         @input="arg = $event.target.value"
-        label="请输入过滤的条件"
+        label="ใส่เงื่อนไขการกรอง"
         variant="outlined"
         style="width: 100%;"
       ></mdui-text-field>
@@ -12,7 +12,7 @@
     
     <div class="filter-setter">
 <div class="setting-item">
-        <span class="setting-label">当前过滤方法：</span>
+        <span class="setting-label">วิธีกรองปัจจุบัน:</span>
         <mdui-select
           :value="filterType"
           @change="filterType = $event.target.value"
@@ -27,7 +27,7 @@
 
       <div class="setting-switches" style="margin-top: 12px;">
         <div class="setting-item" @click="hiddenBad = !hiddenBad">
-          <span class="setting-label">只显示符合条件章节</span>
+          <span class="setting-label">แสดงเฉพาะตอนที่ตรงเงื่อนไข</span>
           <mdui-switch :checked="hiddenBad" @change="hiddenBad = $event.target.checked" @click.stop></mdui-switch>
         </div>
       </div>
