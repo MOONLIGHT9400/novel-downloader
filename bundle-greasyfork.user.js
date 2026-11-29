@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1309
+// @version        5.2.1310
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -17850,6 +17850,11 @@ function dropDuplicatedHeading(content, chapterName) {
     first.textContent = raw.slice(name.length).trimStart();
   }
 }
+function isPaywallPage(doc) {
+  if (doc.querySelector('[x-data^="paywallHandler"]')) return true;
+  if (/ปลดล็อค/.test(doc.querySelector("article")?.textContent ?? "")) return true;
+  return /ตอนนี้ต้องปลดล็อค/.test(doc.body?.textContent ?? "");
+}
 function logLockedSummary(lockedNames, skippedUntried, limit) {
   const total = lockedNames.length + skippedUntried;
   if (total === 0) return;
@@ -17857,7 +17862,7 @@ function logLockedSummary(lockedNames, skippedUntried, limit) {
   let msg = `[mostreader] \u0E02\u0E49\u0E32\u0E21 ${total} \u0E15\u0E2D\u0E19\u0E40\u0E1E\u0E23\u0E32\u0E30\u0E15\u0E49\u0E2D\u0E07\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04`;
   if (sample) msg += ` (\u0E40\u0E0A\u0E48\u0E19 ${sample}${lockedNames.length > 3 ? " ..." : ""})`;
   if (skippedUntried > 0) {
-    msg += ` \u0E42\u0E14\u0E22 ${skippedUntried} \u0E15\u0E2D\u0E19\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E25\u0E2D\u0E07\u0E14\u0E36\u0E07 \u0E40\u0E1E\u0E23\u0E32\u0E30 ${limit} \u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E40\u0E2A\u0E35\u0E22\u0E40\u0E2B\u0E23\u0E35\u0E22\u0E0D\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E15\u0E34\u0E14 paywall \u0E15\u0E48\u0E2D\u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07`;
+    msg += ` \u0E42\u0E14\u0E22 ${skippedUntried} \u0E15\u0E2D\u0E19\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49\u0E25\u0E2D\u0E07\u0E14\u0E36\u0E07 \u0E40\u0E1E\u0E23\u0E32\u0E30 ${limit} \u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E44\u0E21\u0E48\u0E1F\u0E23\u0E35\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E15\u0E34\u0E14 paywall \u0E15\u0E48\u0E2D\u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07`;
   }
   msg += " \u0E2A\u0E04\u0E23\u0E34\u0E1B\u0E15\u0E4C\u0E44\u0E21\u0E48\u0E01\u0E14\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04\u0E43\u0E2B\u0E49 \u0E2B\u0E32\u0E01\u0E15\u0E49\u0E2D\u0E07\u0E01\u0E32\u0E23\u0E15\u0E2D\u0E19\u0E40\u0E2B\u0E25\u0E48\u0E32\u0E19\u0E35\u0E49 \u0E43\u0E2B\u0E49\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04\u0E43\u0E19\u0E40\u0E27\u0E47\u0E1A\u0E01\u0E48\u0E2D\u0E19 \u0E41\u0E25\u0E49\u0E27\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E43\u0E2B\u0E21\u0E48 (\u0E16\u0E49\u0E32\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04\u0E44\u0E27\u0E49\u0E40\u0E09\u0E1E\u0E32\u0E30\u0E1A\u0E32\u0E07\u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E2D\u0E22\u0E39\u0E48\u0E17\u0E49\u0E32\u0E22\u0E2A\u0E38\u0E14 \u0E43\u0E2B\u0E49\u0E40\u0E25\u0E37\u0E2D\u0E01\u0E0A\u0E48\u0E27\u0E07\u0E15\u0E2D\u0E19\u0E19\u0E31\u0E49\u0E19\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E41\u0E22\u0E01)";
   loglevel_default().warn(msg);
@@ -17874,8 +17879,8 @@ const mostreader = async () => {
   const cover = document.querySelector('meta[property="og:image"]')?.content;
   const introDom = document.querySelector('div[x-data*="expanded"] > div') ?? document.querySelector("main section div.line-clamp-4");
   const aList = await getChapterAnchors();
-  const paidUrls = new Set(
-    aList.filter((a) => a.querySelector(".ep-badge.ep-paid")).map((a) => a.href)
+  const maybeLockedUrls = new Set(
+    aList.filter((a) => !a.querySelector(".ep-badge.ep-free")).map((a) => a.href)
   );
   return (0,template/* mkRuleClass */.N)({
     bookUrl: document.location.href,
@@ -17904,18 +17909,18 @@ const mostreader = async () => {
     },
     getContentFromUrl: async (chapterUrl, chapterName, charset) => {
       const limit = paywallStreakLimit();
-      if (limit > 0 && paywallStreak >= limit && paidUrls.has(chapterUrl)) {
+      if (limit > 0 && paywallStreak >= limit && maybeLockedUrls.has(chapterUrl)) {
         skippedUntried++;
         throw new Chapter/* ChapterAbortError */.g(
-          `\u0E02\u0E49\u0E32\u0E21\u0E42\u0E14\u0E22\u0E44\u0E21\u0E48\u0E14\u0E36\u0E07: \u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E40\u0E2A\u0E35\u0E22\u0E40\u0E2B\u0E23\u0E35\u0E22\u0E0D ${limit} \u0E15\u0E2D\u0E19\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E15\u0E34\u0E14 paywall \u0E15\u0E48\u0E2D\u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07`
+          `\u0E02\u0E49\u0E32\u0E21\u0E42\u0E14\u0E22\u0E44\u0E21\u0E48\u0E14\u0E36\u0E07: \u0E15\u0E2D\u0E19\u0E17\u0E35\u0E48\u0E44\u0E21\u0E48\u0E1F\u0E23\u0E35 ${limit} \u0E15\u0E2D\u0E19\u0E01\u0E48\u0E2D\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E15\u0E34\u0E14 paywall \u0E15\u0E48\u0E2D\u0E40\u0E19\u0E37\u0E48\u0E2D\u0E07`
         );
       }
       const doc = await (0,http.getHtmlDOM)(chapterUrl, charset);
       const content = doc.querySelector("#novel-content");
       if (!content) {
-        if (doc.querySelector('[x-data^="paywallHandler"]') || /ปลดล็อค/.test(doc.querySelector("article")?.textContent ?? "")) {
+        if (isPaywallPage(doc)) {
           lockedNames.push(chapterName ?? chapterUrl);
-          if (paidUrls.has(chapterUrl)) paywallStreak++;
+          if (maybeLockedUrls.has(chapterUrl)) paywallStreak++;
           throw new Chapter/* ChapterAbortError */.g("\u0E15\u0E2D\u0E19\u0E19\u0E35\u0E49\u0E15\u0E49\u0E2D\u0E07\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04 (\u0E43\u0E0A\u0E49\u0E40\u0E2B\u0E23\u0E35\u0E22\u0E0D\u0E2B\u0E23\u0E37\u0E2D\u0E40\u0E02\u0E49\u0E32\u0E2A\u0E39\u0E48\u0E23\u0E30\u0E1A\u0E1A) \u0E02\u0E49\u0E32\u0E21\u0E15\u0E2D\u0E19\u0E19\u0E35\u0E49");
         }
         throw new Error("\u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E40\u0E19\u0E37\u0E49\u0E2D\u0E2B\u0E32\u0E15\u0E2D\u0E19 (#novel-content) \u0E42\u0E04\u0E23\u0E07\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E2B\u0E19\u0E49\u0E32\u0E40\u0E27\u0E47\u0E1A\u0E2D\u0E32\u0E08\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19");
@@ -18749,7 +18754,12 @@ const qzxsw = () => (0,_template__WEBPACK_IMPORTED_MODULE_1__/* .mkRuleClass */ 
 /* harmony import */ var _lib_http__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__("./src/lib/http.ts");
 /* harmony import */ var _lib_dom__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__("./src/lib/dom.ts");
 /* harmony import */ var _lib_misc__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__("./src/lib/misc.ts");
-/* harmony import */ var _template__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./src/rules/onePage/template.ts");
+/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__("./node_modules/loglevel/lib/loglevel.js");
+/* harmony import */ var _log__WEBPACK_IMPORTED_MODULE_3___default = /*#__PURE__*/__webpack_require__.n(_log__WEBPACK_IMPORTED_MODULE_3__);
+/* harmony import */ var _main_Chapter__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__("./src/main/Chapter.ts");
+/* harmony import */ var _template__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__("./src/rules/onePage/template.ts");
+
+
 
 
 
@@ -18784,18 +18794,27 @@ async function getChapterAnchors() {
 }
 const CONTENT_SELECTORS = [
   "#chapter-content div.disable-text-selection > div",
-  "#chapter-content div.disable-text-selection",
-  "#chapter-content"
+  "#chapter-content div.disable-text-selection"
 ];
+const SHELL_MARKER = /ยอดเหรียญของคุณ|อ่านตอนนี้แล้วถูกใจหรือเปล่า/;
+const LOCK_GRACE_MS = 5e3;
+const hasBodyText = (el) => Array.from(el.querySelectorAll("p")).some((p) => norm(p.textContent).length > 0) || norm(el.textContent).length > 200;
 const pickContent = (root) => {
   for (const sel of CONTENT_SELECTORS) {
     const el = root.querySelector(sel);
     if (!el) continue;
-    const hasText = Array.from(el.querySelectorAll("p")).some((p) => norm(p.textContent).length > 0);
-    if (hasText || norm(el.textContent).length > 200) return el;
+    if (hasBodyText(el)) return el;
   }
+  const wrap = root.querySelector("#chapter-content");
+  if (wrap && !SHELL_MARKER.test(wrap.textContent ?? "") && hasBodyText(wrap)) return wrap;
   return null;
 };
+function isShellRendered(idoc) {
+  const wrap = idoc.querySelector("#chapter-content");
+  const text = norm((wrap ?? idoc.body)?.textContent);
+  if (SHELL_MARKER.test(text)) return true;
+  return !!wrap && text.length >= 100;
+}
 async function getContentByIframe(chapterUrl, timeoutMs = 3e4) {
   const iframe = document.createElement("iframe");
   iframe.style.cssText = "position:fixed;left:-9999px;top:0;width:800px;height:600px;opacity:0;pointer-events:none;border:0;";
@@ -18804,31 +18823,50 @@ async function getContentByIframe(chapterUrl, timeoutMs = 3e4) {
   document.body.appendChild(iframe);
   try {
     const start = Date.now();
+    let renderedSince = 0;
     while (Date.now() - start < timeoutMs) {
       await (0,_lib_misc__WEBPACK_IMPORTED_MODULE_2__/* .sleep */ .yy)(400);
-      let found = null;
+      let idoc = null;
       try {
-        const idoc = iframe.contentDocument;
-        if (idoc) found = pickContent(idoc);
+        idoc = iframe.contentDocument;
       } catch {
-        return null;
+        return { kind: "blocked" };
       }
+      if (!idoc) continue;
+      const found = pickContent(idoc);
       if (found) {
         await (0,_lib_misc__WEBPACK_IMPORTED_MODULE_2__/* .sleep */ .yy)(600);
-        const again = iframe.contentDocument ? pickContent(iframe.contentDocument) : found;
-        return document.importNode(again ?? found, true);
+        const again = pickContent(idoc);
+        return { kind: "content", el: document.importNode(again ?? found, true) };
+      }
+      if (isShellRendered(idoc)) {
+        if (renderedSince === 0) {
+          renderedSince = Date.now();
+        } else if (Date.now() - renderedSince >= LOCK_GRACE_MS) {
+          return { kind: "locked" };
+        }
+      } else {
+        renderedSince = 0;
       }
     }
-    return null;
+    return { kind: "timeout" };
   } finally {
     iframe.remove();
   }
 }
+function logLockedSummary(lockedNames) {
+  if (lockedNames.length === 0) return;
+  const sample = lockedNames.slice(0, 3).join(", ");
+  _log__WEBPACK_IMPORTED_MODULE_3___default().warn(
+    `[readrealm] \u0E02\u0E49\u0E32\u0E21 ${lockedNames.length} \u0E15\u0E2D\u0E19\u0E40\u0E1E\u0E23\u0E32\u0E30\u0E22\u0E31\u0E07\u0E25\u0E47\u0E2D\u0E01\u0E2D\u0E22\u0E39\u0E48 (\u0E40\u0E0A\u0E48\u0E19 ${sample}${lockedNames.length > 3 ? " ..." : ""}) \u0E2A\u0E04\u0E23\u0E34\u0E1B\u0E15\u0E4C\u0E44\u0E21\u0E48\u0E01\u0E14\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04\u0E43\u0E2B\u0E49 \u0E2B\u0E32\u0E01\u0E15\u0E49\u0E2D\u0E07\u0E01\u0E32\u0E23\u0E15\u0E2D\u0E19\u0E40\u0E2B\u0E25\u0E48\u0E32\u0E19\u0E35\u0E49 \u0E43\u0E2B\u0E49\u0E1B\u0E25\u0E14\u0E25\u0E47\u0E2D\u0E04\u0E43\u0E19\u0E40\u0E27\u0E47\u0E1A\u0E01\u0E48\u0E2D\u0E19 \u0E41\u0E25\u0E49\u0E27\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E43\u0E2B\u0E21\u0E48`
+  );
+}
 const readrealm = async () => {
+  const lockedNames = [];
   const title = norm(document.querySelector("main h1")?.textContent);
   const author = norm(document.querySelector('main section a[href*="/profile/"] h2')?.textContent);
   const cover = document.querySelector('meta[property="og:image"]')?.content;
-  return (0,_template__WEBPACK_IMPORTED_MODULE_3__/* .mkRuleClass */ .N)({
+  return (0,_template__WEBPACK_IMPORTED_MODULE_5__/* .mkRuleClass */ .N)({
     bookUrl: document.location.href,
     bookname: title,
     author,
@@ -18844,14 +18882,32 @@ const readrealm = async () => {
       return { isVIP: bought, isPaid: bought };
     },
     concurrencyLimit: 3,
-    getContentFromUrl: async (chapterUrl, _chapterName, charset) => {
+    overrideConstructor: (classThis) => {
+      const rule = classThis;
+      const original = rule.postHook.bind(rule);
+      rule.postHook = () => {
+        logLockedSummary(lockedNames);
+        lockedNames.length = 0;
+        original();
+      };
+    },
+    getContentFromUrl: async (chapterUrl, chapterName, charset) => {
       try {
         const doc = await (0,_lib_http__WEBPACK_IMPORTED_MODULE_0__.getHtmlDOM)(chapterUrl, charset);
         const direct = pickContent(doc);
         if (direct) return direct;
       } catch {
       }
-      return getContentByIframe(chapterUrl);
+      const result = await getContentByIframe(chapterUrl);
+      if (result.kind === "content") return result.el;
+      if (result.kind === "locked") {
+        lockedNames.push(chapterName ?? chapterUrl);
+        throw new _main_Chapter__WEBPACK_IMPORTED_MODULE_4__/* .ChapterAbortError */ .g("\u0E15\u0E2D\u0E19\u0E19\u0E35\u0E49\u0E22\u0E31\u0E07\u0E25\u0E47\u0E2D\u0E01\u0E2D\u0E22\u0E39\u0E48 (\u0E40\u0E2B\u0E47\u0E19\u0E41\u0E15\u0E48\u0E40\u0E1B\u0E25\u0E37\u0E2D\u0E01\u0E2B\u0E19\u0E49\u0E32\u0E40\u0E27\u0E47\u0E1A \u0E44\u0E21\u0E48\u0E21\u0E35\u0E40\u0E19\u0E37\u0E49\u0E2D\u0E2B\u0E32) \u0E02\u0E49\u0E32\u0E21\u0E15\u0E2D\u0E19\u0E19\u0E35\u0E49");
+      }
+      if (result.kind === "blocked") {
+        throw new Error("\u0E40\u0E02\u0E49\u0E32\u0E16\u0E36\u0E07\u0E01\u0E23\u0E2D\u0E1A\u0E40\u0E23\u0E19\u0E40\u0E14\u0E2D\u0E23\u0E4C\u0E15\u0E2D\u0E19\u0E44\u0E21\u0E48\u0E44\u0E14\u0E49 (\u0E44\u0E21\u0E48\u0E43\u0E0A\u0E48 same-origin)");
+      }
+      throw new Error("\u0E23\u0E2D\u0E40\u0E19\u0E37\u0E49\u0E2D\u0E2B\u0E32\u0E15\u0E2D\u0E19\u0E44\u0E21\u0E48\u0E02\u0E36\u0E49\u0E19\u0E20\u0E32\u0E22\u0E43\u0E19\u0E40\u0E27\u0E25\u0E32\u0E17\u0E35\u0E48\u0E01\u0E33\u0E2B\u0E19\u0E14 (\u0E2D\u0E32\u0E08\u0E40\u0E1B\u0E47\u0E19\u0E40\u0E1E\u0E23\u0E32\u0E30\u0E40\u0E04\u0E23\u0E37\u0E2D\u0E02\u0E48\u0E32\u0E22\u0E0A\u0E49\u0E32)");
     },
     contentPatch: (content) => {
       (0,_lib_dom__WEBPACK_IMPORTED_MODULE_1__.rm)("script, style, iframe, ins, input, button, svg", true, content);
