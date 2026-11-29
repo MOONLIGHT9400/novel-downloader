@@ -113,7 +113,7 @@ async function getChapterAnchors(): Promise<HTMLAnchorElement[]> {
     const titleId = /^\/info\/(\d+)/.exec(location.pathname)?.[1];
     if (titleId) {
       for (let n = 0; n < 400; n++) {
-        let rows: HTMLAnchorElement[] = [];
+        let rows: HTMLAnchorElement[];
         try {
           rows = await fetchGroupRows(`${location.origin}/api/episodes?title=${titleId}&group=${n}`, 1);
         } catch {
