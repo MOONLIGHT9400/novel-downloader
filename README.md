@@ -101,6 +101,8 @@ https://github.com/MOONLIGHT9400/novel-downloader/raw/gh-pages/bundle.user.js
 | ไม่เห็นไอคอนดาวน์โหลด | ต้องอยู่ที่หน้ารายละเอียด/สารบัญของเว็บที่รองรับ ลองกด `F5` และตรวจว่าสคริปต์เปิดอยู่ใน Violentmonkey |
 | ดาวน์โหลดค้าง ไม่ได้ไฟล์ | เปิดโหมดดีบักในหน้าตั้งค่าของสคริปต์ แล้วดู log (`F12`) |
 
+ถ้ายังแก้ไม่ได้ แจ้งปัญหาที่ [Issues](https://github.com/MOONLIGHT9400/novel-downloader/issues) พร้อมแนบลิงก์หน้าเว็บที่ใช้และ log จากโหมดดีบัก (ลบ token หรือข้อมูลส่วนตัวออกก่อน)
+
 ---
 
 ## 💻 สำหรับนักพัฒนา
@@ -131,6 +133,6 @@ Workflow `Build and Deploy` จะ build และ deploy ไฟล์ใน `di
 
 - โปรเจกต์ต้นทาง: [404-novel-project/novel-downloader](https://github.com/404-novel-project/novel-downloader) โดย bgme และผู้ร่วมพัฒนา
 - เผยแพร่ภายใต้สัญญาอนุญาต **AGPL-3.0** ดูไฟล์ [license.txt](license.txt) และ [third-party-license.txt](third-party-license.txt)
-- ถ้าต้องการรายงานบั๊กของส่วนที่มาจากต้นฉบับ แนะนำไปที่ [issues ของต้นฉบับ](https://github.com/404-novel-project/novel-downloader/issues)
+- รายงานบั๊กหรือขอเพิ่มเว็บได้ที่ [Issues ของ repo นี้](https://github.com/MOONLIGHT9400/novel-downloader/issues) ส่วนบั๊กที่เป็นของโค้ดต้นฉบับโดยตรง อาจแจ้งที่ [issues ของต้นฉบับ](https://github.com/404-novel-project/novel-downloader/issues) ด้วยก็ได้
 
 > ⚠️ ใช้เพื่อสำรองนิยายไว้อ่านส่วนตัวเท่านั้น โปรดเคารพลิขสิทธิ์ของผู้เขียนและเงื่อนไขการใช้งานของแต่ละเว็บไซต์

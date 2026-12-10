@@ -7,7 +7,7 @@
   "description:en": "An scalable universal novel downloader.",
   "description:ja": "スケーラブルなユニバーサル小説ダウンローダー。",
   "namespace": "https://blog.bgme.me",
-  "supportURL": "https://github.com/MOONLIGHT9400/novel-downloader",
+  "supportURL": "https://github.com/MOONLIGHT9400/novel-downloader/issues",
   "homepageURL": "https://github.com/MOONLIGHT9400/novel-downloader",
   "icon": "https://fastly.jsdelivr.net/gh/MOONLIGHT9400/novel-downloader/assets/icon.png",
   "license": "AGPL-3.0-or-later",
