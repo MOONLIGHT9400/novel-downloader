@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1315
+// @version        5.2.1316
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -496,7 +496,7 @@
 // @connect        xr.unionread.net
 // @connect        www.qu-la.com
 // @connect        *
-// @downloadURL    https://github.com/yingziwu/novel-downloader/raw/gh-pages/bundle-greasyfork.user.js
+// @downloadURL    https://github.com/MOONLIGHT9400/novel-downloader/raw/gh-pages/bundle-greasyfork.user.js
 // @grant          unsafeWindow
 // @grant          GM_info
 // @grant          GM_xmlhttpRequest
@@ -524,5 +524,5 @@
 // @require        https://unpkg.com/mdui@2.1.5/mdui.global.js#sha512-JXX5f5Csr62LbfRa/yYLlRSxgDluAEUzhBnRb4qNqKNl63gYbgdIbHYjU1hEIgOWWoHBeNO0c4o6bbB3yFxa6g==
 // @require        https://unpkg.com/css-tree@3.2.1/dist/csstree.js#sha512-oR2ZQO0gDIenO6fHsjyERRpiNps3943R8j14zqlx+CSwjSsKNoibBm2CYXJYup/XAPqapNrfaAZTcWgS/8DJmw==
 // @run-at         document-start
-// @updateURL      https://github.com/yingziwu/novel-downloader/raw/gh-pages/bundle-greasyfork.meta.js
+// @updateURL      https://github.com/MOONLIGHT9400/novel-downloader/raw/gh-pages/bundle-greasyfork.meta.js
 // ==/UserScript==
