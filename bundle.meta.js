@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1320
+// @version        5.2.1321
 // @author         bgme
 // @supportURL     https://github.com/MOONLIGHT9400/novel-downloader/issues
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -509,7 +509,7 @@
 // @grant          GM.getValue
 // @grant          GM.deleteValue
 // @homepageURL    https://github.com/MOONLIGHT9400/novel-downloader
-// @icon           https://fastly.jsdelivr.net/gh/MOONLIGHT9400/novel-downloader/assets/icon.png
+// @icon           https://fastly.jsdelivr.net/gh/MOONLIGHT9400/novel-downloader/assets/icon-fork.svg
 // @incompatible   Internet Explorer
 // @license        AGPL-3.0-or-later
 // @namespace      https://blog.bgme.me
