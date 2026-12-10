@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1312
+// @version        5.2.1313
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -7349,7 +7349,8 @@ var progress = __webpack_require__("./src/ui/progress.ts");
 const REM_BASE_PX = 16;
 const REM_REGEX = /(?<![\w.-])(-?(?:\d+\.?\d*|\.\d+))rem\b/g;
 function convertRemToPx(css) {
-  return css.replace(REM_REGEX, (_match, value) => {
+  const text = String(css);
+  return text.replace(REM_REGEX, (_match, value) => {
     const px = parseFloat(value) * REM_BASE_PX;
     return `${Number(px.toFixed(4))}px`;
   });
@@ -7370,9 +7371,12 @@ function patchSheet(sheet) {
 function patchStyleEl(styleEl) {
   if (patchedStyleEls.has(styleEl)) return;
   patchedStyleEls.add(styleEl);
-  const text = styleEl.textContent ?? "";
-  if (!/rem\b/.test(text)) return;
-  styleEl.textContent = convertRemToPx(text);
+  try {
+    const text = styleEl.textContent ?? "";
+    if (!/rem\b/.test(text)) return;
+    styleEl.textContent = convertRemToPx(text);
+  } catch {
+  }
 }
 function patchRoot(root) {
   try {
@@ -7410,9 +7414,12 @@ function watchRemInShadowTree(root) {
   patchRoot(root);
   scanNode(root);
   const observer = new MutationObserver((mutations) => {
-    patchRoot(root);
-    for (const mutation of mutations) {
-      mutation.addedNodes.forEach((added) => scanNode(added));
+    try {
+      patchRoot(root);
+      for (const mutation of mutations) {
+        mutation.addedNodes.forEach((added) => scanNode(added));
+      }
+    } catch {
     }
   });
   observer.observe(root, { childList: true, subtree: true });
