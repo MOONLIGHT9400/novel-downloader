@@ -118,10 +118,12 @@ export default {
       strict: false,
       ssri: !dev,
       pretty: true,
+      // ชี้ไปที่ gh-pages ของ fork นี้ เพื่อให้ตัวจัดการสคริปต์อัปเดตจาก repo ของเราเอง
+      // (เดิมชี้ไปที่ yingziwu/novel-downloader ทำให้การอัปเดตอัตโนมัติดึงเวอร์ชัน upstream มาทับการแก้ไขของ fork)
       downloadBaseURL:
-        "https://github.com/yingziwu/novel-downloader/raw/gh-pages/",
+        "https://github.com/MOONLIGHT9400/novel-downloader/raw/gh-pages/",
       updateBaseURL:
-        "https://github.com/yingziwu/novel-downloader/raw/gh-pages/",
+        "https://github.com/MOONLIGHT9400/novel-downloader/raw/gh-pages/",
       proxyScript: {
         filename: "[basename].proxy.user.js",
         baseURL: "http://webpack.localhost:11944/",
