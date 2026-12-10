@@ -13,6 +13,9 @@
  * - แปลงทุกค่า `rem` เป็น `px` โดยกำหนดให้ 1rem = 16px (ตามที่ MDUI ออกแบบไว้)
  * - ทำงานกับ CSS ที่เรา inject เอง (convertRemToPx) และกับ stylesheet ภายใน
  *   shadow root ของคอมโพเนนต์ MDUI ที่ถูกสร้างขึ้นภายหลัง (watchRemInShadowTree)
+ *
+ * หมายเหตุ: ค่าที่ css-loader ส่งมาตอน runtime ไม่ใช่ string จริง แต่เป็น array ที่มี toString()
+ * (ถึงแม้ htmlcss.d.ts จะประกาศเป็น string) จึงต้องแปลงด้วย String() ก่อนเรียก .replace เสมอ
  */
 
 const REM_BASE_PX = 16;
@@ -22,7 +25,9 @@ const REM_REGEX = /(?<![\w.-])(-?(?:\d+\.?\d*|\.\d+))rem\b/g;
 
 /** แปลงค่า rem ทั้งหมดในข้อความ CSS ให้เป็น px (1rem = 16px) */
 export function convertRemToPx(css: string): string {
-  return css.replace(REM_REGEX, (_match: string, value: string) => {
+  // css-loader คืนค่าเป็น array ที่มี toString() ไม่ใช่ string จริง จึงบังคับแปลงก่อน
+  const text = String(css);
+  return text.replace(REM_REGEX, (_match: string, value: string) => {
     const px = parseFloat(value) * REM_BASE_PX;
     // ตัดทศนิยมยาวๆ ทิ้ง เช่น 0.0625rem -> 1px
     return `${Number(px.toFixed(4))}px`;
@@ -52,9 +57,13 @@ function patchSheet(sheet: CSSStyleSheet) {
 function patchStyleEl(styleEl: HTMLStyleElement) {
   if (patchedStyleEls.has(styleEl)) return;
   patchedStyleEls.add(styleEl);
-  const text = styleEl.textContent ?? "";
-  if (!/rem\b/.test(text)) return;
-  styleEl.textContent = convertRemToPx(text);
+  try {
+    const text = styleEl.textContent ?? "";
+    if (!/rem\b/.test(text)) return;
+    styleEl.textContent = convertRemToPx(text);
+  } catch {
+    // ข้ามไปถ้าแก้ไม่ได้
+  }
 }
 
 /** แปลง stylesheet ทั้งหมดที่ shadow root นี้ใช้อยู่ ณ ตอนนี้ */
@@ -72,7 +81,10 @@ function patchRoot(root: ShadowRoot) {
 
 /** เดินดู element ทั้งหมดใต้ node นี้ ถ้ามี shadowRoot ให้แก้และเฝ้าดูต่อ */
 function scanNode(node: Node) {
-  if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) {
+  if (
+    node.nodeType !== Node.ELEMENT_NODE &&
+    node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE
+  ) {
     return;
   }
   if (node instanceof HTMLStyleElement) {
@@ -104,9 +116,13 @@ export function watchRemInShadowTree(root: ShadowRoot) {
   scanNode(root);
 
   const observer = new MutationObserver((mutations) => {
-    patchRoot(root);
-    for (const mutation of mutations) {
-      mutation.addedNodes.forEach((added) => scanNode(added));
+    try {
+      patchRoot(root);
+      for (const mutation of mutations) {
+        mutation.addedNodes.forEach((added) => scanNode(added));
+      }
+    } catch {
+      // ห้ามให้ตัวแก้ rem ทำให้ UI หลักพัง
     }
   });
   observer.observe(root, { childList: true, subtree: true });
