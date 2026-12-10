@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1311
+// @version        5.2.1312
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -7344,6 +7344,80 @@ var dialog_code = `<mdui-dialog v-bind:open="myPrivateStatus" v-bind:headline="d
 var ui_mdui = __webpack_require__("./src/ui/mdui.css");
 // EXTERNAL MODULE: ./src/ui/progress.ts + 1 modules
 var progress = __webpack_require__("./src/ui/progress.ts");
+;// ./src/ui/remFix.ts
+
+const REM_BASE_PX = 16;
+const REM_REGEX = /(?<![\w.-])(-?(?:\d+\.?\d*|\.\d+))rem\b/g;
+function convertRemToPx(css) {
+  return css.replace(REM_REGEX, (_match, value) => {
+    const px = parseFloat(value) * REM_BASE_PX;
+    return `${Number(px.toFixed(4))}px`;
+  });
+}
+const patchedSheets = /* @__PURE__ */ new WeakSet();
+const patchedStyleEls = /* @__PURE__ */ new WeakSet();
+const watchedRoots = /* @__PURE__ */ new WeakSet();
+function patchSheet(sheet) {
+  if (patchedSheets.has(sheet)) return;
+  patchedSheets.add(sheet);
+  try {
+    const text = Array.from(sheet.cssRules).map((rule) => rule.cssText).join("\n");
+    if (!/rem\b/.test(text)) return;
+    sheet.replaceSync(convertRemToPx(text));
+  } catch {
+  }
+}
+function patchStyleEl(styleEl) {
+  if (patchedStyleEls.has(styleEl)) return;
+  patchedStyleEls.add(styleEl);
+  const text = styleEl.textContent ?? "";
+  if (!/rem\b/.test(text)) return;
+  styleEl.textContent = convertRemToPx(text);
+}
+function patchRoot(root) {
+  try {
+    const sheets = root.adoptedStyleSheets ?? [];
+    for (const sheet of sheets) {
+      patchSheet(sheet);
+    }
+  } catch {
+  }
+  root.querySelectorAll("style").forEach((el) => patchStyleEl(el));
+}
+function scanNode(node) {
+  if (node.nodeType !== Node.ELEMENT_NODE && node.nodeType !== Node.DOCUMENT_FRAGMENT_NODE) {
+    return;
+  }
+  if (node instanceof HTMLStyleElement) {
+    patchStyleEl(node);
+  }
+  if (node instanceof Element && node.shadowRoot) {
+    watchRemInShadowTree(node.shadowRoot);
+  }
+  const children = node.querySelectorAll?.("*");
+  children?.forEach((child) => {
+    if (child instanceof HTMLStyleElement) {
+      patchStyleEl(child);
+    }
+    if (child.shadowRoot) {
+      watchRemInShadowTree(child.shadowRoot);
+    }
+  });
+}
+function watchRemInShadowTree(root) {
+  if (watchedRoots.has(root)) return;
+  watchedRoots.add(root);
+  patchRoot(root);
+  scanNode(root);
+  const observer = new MutationObserver((mutations) => {
+    patchRoot(root);
+    for (const mutation of mutations) {
+      mutation.addedNodes.forEach((added) => scanNode(added));
+    }
+  });
+  observer.observe(root, { childList: true, subtree: true });
+}
+
 ;// ./src/ui/theme.ts
 
 async function initTheme(shadowHost) {
@@ -7452,12 +7526,13 @@ async function extractPagePrimaryColor() {
 
 
 
+
 function register() {
   customElements.define("dialog-ui", src_ui_dialog);
 }
 function injectMduiStyles(shadowRoot) {
   const styleEl = document.createElement("style");
-  styleEl.textContent = ui_mdui/* default */.A;
+  styleEl.textContent = convertRemToPx(ui_mdui/* default */.A);
   shadowRoot.prepend(styleEl);
 }
 async function ui_init() {
@@ -7466,6 +7541,7 @@ async function ui_init() {
   shadowHost.id = "nd-shadow-host";
   document.body.appendChild(shadowHost);
   const shadowRoot = shadowHost.attachShadow({ mode: "open" });
+  watchRemInShadowTree(shadowRoot);
   injectMduiStyles(shadowRoot);
   shadowRoot.appendChild(button_el);
   shadowRoot.appendChild(progress.el);
