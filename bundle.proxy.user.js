@@ -5,9 +5,9 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1319
+// @version        5.2.1320
 // @author         bgme
-// @supportURL     https://github.com/MOONLIGHT9400/novel-downloader
+// @supportURL     https://github.com/MOONLIGHT9400/novel-downloader/issues
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
 // @include        /^https?:\/\/[\w-]+\.bookkor\.com\//
 // @exclude        *://www.jjwxc.net/onebook.php?novelid=*&chapterid=*
