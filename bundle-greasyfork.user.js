@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1321
+// @version        5.2.1322
 // @author         bgme
 // @supportURL     https://github.com/MOONLIGHT9400/novel-downloader/issues
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -3904,8 +3904,16 @@ mdui-radio:hover {
 
 var ___CSS_LOADER_EXPORT___ = _node_modules_css_loader_dist_runtime_api_js__WEBPACK_IMPORTED_MODULE_1___default()((_node_modules_css_loader_dist_runtime_noSourceMaps_js__WEBPACK_IMPORTED_MODULE_0___default()));
 // Module
-___CSS_LOADER_EXPORT___.push([module.id, `h1 {
-  line-height: 130%;
+___CSS_LOADER_EXPORT___.push([module.id, `body {
+  font-family: "Sarabun", "Noto Sans Thai", "Noto Serif Thai", "Leelawadee UI",
+    "Thonburi", "Tahoma", sans-serif;
+  line-height: 1.8;
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+}
+
+h1 {
+  line-height: 1.5;
   text-align: center;
   font-weight: bold;
   font-size: xx-large;
@@ -3914,26 +3922,26 @@ ___CSS_LOADER_EXPORT___.push([module.id, `h1 {
 }
 
 h2 {
-  line-height: 130%;
+  line-height: 1.5;
   text-align: center;
   font-weight: bold;
   font-size: x-large;
   margin-top: 1.2em;
-  margin-bottom: 2.3em;
+  margin-bottom: 2em;
 }
 
 div {
   margin: 0;
   padding: 0;
-  text-align: justify;
+  text-align: left;
 }
 
 p {
-  text-indent: 2em;
+  text-indent: 1.5em;
   display: block;
-  line-height: 1.3em;
-  margin-top: 0.4em;
-  margin-bottom: 0.4em;
+  line-height: 1.8;
+  margin-top: 0.5em;
+  margin-bottom: 0.5em;
 }
 
 img {
@@ -3975,8 +3983,20 @@ ___CSS_LOADER_EXPORT___.push([module.id, `div.sgc-toc-title {
   text-align: center;
 }
 
+div.sgc-toc-level-1,
+div.sgc-toc-level-2,
+div.sgc-toc-level-3,
+div.sgc-toc-level-4,
+div.sgc-toc-level-5,
+div.sgc-toc-level-6 {
+  line-height: 1.8;
+  margin-bottom: 0.3em;
+}
+
 div.sgc-toc-level-1 {
   margin-left: 0em;
+  font-weight: bold;
+  margin-top: 0.8em;
 }
 
 div.sgc-toc-level-2 {
@@ -13859,25 +13879,25 @@ var toc = __webpack_require__("./src/save/toc.css");
 
 class Common {
   genMetaDateTxt(book) {
-    let metaDateText = `\u9898\u540D\uFF1A${book.bookname}
-\u4F5C\u8005\uFF1A${book.author}`;
+    let metaDateText = `\u0E0A\u0E37\u0E48\u0E2D\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07: ${book.bookname}
+\u0E1C\u0E39\u0E49\u0E41\u0E15\u0E48\u0E07: ${book.author}`;
     if (book.additionalMetadate.tags) {
       metaDateText += `
-Tag\u5217\u8868\uFF1A${book.additionalMetadate.tags.join("\u3001")}`;
+\u0E41\u0E17\u0E47\u0E01: ${book.additionalMetadate.tags.join(", ")}`;
     }
     metaDateText += `
-\u539F\u59CB\u7F51\u5740\uFF1A${book.bookUrl}`;
+\u0E25\u0E34\u0E07\u0E01\u0E4C\u0E15\u0E49\u0E19\u0E09\u0E1A\u0E31\u0E1A: ${book.bookUrl}`;
     if (book.additionalMetadate.cover) {
       metaDateText += `
-\u5C01\u9762\u56FE\u7247\u5730\u5740\uFF1A${book.additionalMetadate.cover.url}`;
+\u0E25\u0E34\u0E07\u0E01\u0E4C\u0E20\u0E32\u0E1E\u0E1B\u0E01: ${book.additionalMetadate.cover.url}`;
     }
     if (book.introduction) {
       metaDateText += `
-\u7B80\u4ECB\uFF1A${book.introduction}`;
+\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E22\u0E48\u0E2D: ${book.introduction}`;
     }
     metaDateText += `
-\u4E0B\u8F7D\u65F6\u95F4\uFF1A${(/* @__PURE__ */ new Date()).toISOString()}
-\u672C\u6587\u4EF6\u7531\u5C0F\u8BF4\u4E0B\u8F7D\u5668\u751F\u6210\uFF0C\u8F6F\u4EF6\u5730\u5740\uFF1Ahttps://github.com/404-novel-project/novel-downloader
+\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E40\u0E21\u0E37\u0E48\u0E2D: ${(/* @__PURE__ */ new Date()).toISOString()}
+\u0E44\u0E1F\u0E25\u0E4C\u0E19\u0E35\u0E49\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E42\u0E14\u0E22 novel-downloader: https://github.com/404-novel-project/novel-downloader
 
 `;
     return metaDateText;
@@ -14096,6 +14116,7 @@ const env = new external_nunjucks_namespaceObject.Environment(void 0, { autoesca
 const section = new external_nunjucks_namespaceObject.Template(section_html, env, void 0, true);
 const chapterTemplt = new external_nunjucks_namespaceObject.Template(chapter_html, env, void 0, true);
 const index = new external_nunjucks_namespaceObject.Template(index_html, env, void 0, true);
+const DEFAULT_COVER_SIZE = { width: 368, height: 460 };
 function getDateString() {
   const date = /* @__PURE__ */ new Date();
   const year = date.getFullYear();
@@ -14105,8 +14126,60 @@ function getDateString() {
   const day = _day < 10 ? `0${_day}` : _day;
   return `${year}-${monty}-${day}`;
 }
-const uuid = (0,misc/* randomUUID */.N4)();
-const content_opf = `<?xml version="1.0" encoding="utf-8"?>
+async function getImageSize(blob) {
+  try {
+    if (typeof createImageBitmap !== "function") {
+      return DEFAULT_COVER_SIZE;
+    }
+    const bitmap = await createImageBitmap(blob);
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    if (size.width > 0 && size.height > 0) {
+      return size;
+    }
+    return DEFAULT_COVER_SIZE;
+  } catch (error) {
+    loglevel_default().debug("[save-epub]\u8BFB\u53D6\u5C01\u9762\u5C3A\u5BF8\u5931\u8D25\uFF0C\u4F7F\u7528\u9ED8\u8BA4\u5C3A\u5BF8", error);
+    return DEFAULT_COVER_SIZE;
+  }
+}
+function countMatches(text, regex) {
+  const matches = text.match(regex);
+  return matches ? matches.length : 0;
+}
+function detectLanguage(book) {
+  const samples = [book.bookname ?? "", book.introduction ?? ""];
+  for (const chapter of book.chapters.slice(0, 5)) {
+    samples.push(chapter.chapterName ?? "");
+    const contentText = chapter.contentHTML?.textContent;
+    if (contentText) {
+      samples.push(contentText.slice(0, 2e3));
+    }
+  }
+  const text = samples.join("\n");
+  const thai = countMatches(text, /[\u0E00-\u0E7F]/g);
+  const hangul = countMatches(text, /[\uAC00-\uD7AF\u1100-\u11FF]/g);
+  const kana = countMatches(text, /[\u3040-\u30FF]/g);
+  const han = countMatches(text, /[\u4E00-\u9FFF]/g);
+  const latin = countMatches(text, /[A-Za-z]/g);
+  if (kana > 0 && kana >= han * 0.05 && kana >= thai && kana >= hangul) {
+    return "ja";
+  }
+  const scores = [
+    ["th", thai],
+    ["ko", hangul],
+    ["zh", han],
+    ["en", latin * 0.5]
+  ];
+  let best = ["zh", 0];
+  for (const score of scores) {
+    if (score[1] > best[1]) {
+      best = score;
+    }
+  }
+  return best[0];
+}
+const getContentOpf = (uuid) => `<?xml version="1.0" encoding="utf-8"?>
 <package version="3.0" unique-identifier="BookId" prefix="rendition: http://www.idpf.org/vocab/rendition/#" xmlns="http://www.idpf.org/2007/opf">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:opf="http://www.idpf.org/2007/opf">
     <dc:identifier id="BookId">urn:uuid:${uuid}</dc:identifier>
@@ -14136,7 +14209,7 @@ const content_opf = `<?xml version="1.0" encoding="utf-8"?>
     <reference type="toc" title="Table of Contents" href="TOC.xhtml"/>
   </guide>
 </package>`;
-const toc_ncx = `<?xml version="1.0" encoding="utf-8" ?>
+const getTocNcx = (uuid) => `<?xml version="1.0" encoding="utf-8" ?>
 <ncx version="2005-1" xmlns="http://www.daisy.org/z3986/2005/ncx/">
   <head>
     <meta content="urn:uuid:${uuid}" name="dtb:uid"/>
@@ -14154,12 +14227,12 @@ const TOC_xhtml = `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
 <head>
-  <title>Table of Contents</title>
+  <title>\u0E2A\u0E32\u0E23\u0E1A\u0E31\u0E0D</title>
   <link href="sgc-toc.css" rel="stylesheet" type="text/css"/>
 </head>
 <body>
   <div class="sgc-toc-title">
-    \u76EE\u5F55
+    \u0E2A\u0E32\u0E23\u0E1A\u0E31\u0E0D
   </div>
 </body>
 </html>`;
@@ -14175,26 +14248,29 @@ const nav_xhtml = `<?xml version="1.0" encoding="utf-8"?>
 </head>
 <body epub:type="frontmatter">
   <nav epub:type="toc" id="toc" role="doc-toc">
-    <h1>Table of Contents</h1>
+    <h1>\u0E2A\u0E32\u0E23\u0E1A\u0E31\u0E0D</h1>
   </nav>
   <nav epub:type="landmarks" id="landmarks" hidden=""><h2>Guide</h2>
     <ol>
-      <li><a epub:type="cover" href="cover.xhtml">Cover</a></li>
-      <li><a epub:type="toc" href="TOC.xhtml">Table of Contents</a></li>
+      <li><a epub:type="cover" href="cover.xhtml">\u0E2B\u0E19\u0E49\u0E32\u0E1B\u0E01</a></li>
+      <li><a epub:type="toc" href="TOC.xhtml">\u0E2A\u0E32\u0E23\u0E1A\u0E31\u0E0D</a></li>
     </ol>
   </nav>
 </body>
 </html>`;
-const getCoverXhtml = (coverName) => `<?xml version="1.0" encoding="utf-8"?>
+const getCoverXhtml = (coverName, width, height) => `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
 <head>
-  <title>Cover</title>
+  <title>\u0E2B\u0E19\u0E49\u0E32\u0E1B\u0E01</title>
+  <style type="text/css">
+    html, body { margin: 0; padding: 0; height: 100%; }
+  </style>
 </head>
 
 <body>
-  <div style="text-align: center; padding: 0pt; margin: 0pt;">
-    <svg xmlns="http://www.w3.org/2000/svg" height="100%" preserveAspectRatio="xMidYMid meet" version="1.1" viewBox="0 0 368 460" width="100%" xmlns:xlink="http://www.w3.org/1999/xlink"><image width="368" height="460" xlink:href="${coverName}"/></svg>
+  <div style="text-align: center; padding: 0pt; margin: 0pt; height: 100%;">
+    <svg xmlns="http://www.w3.org/2000/svg" height="100%" preserveAspectRatio="xMidYMid meet" version="1.1" viewBox="0 0 ${width} ${height}" width="100%" xmlns:xlink="http://www.w3.org/1999/xlink"><image width="${width}" height="${height}" xlink:href="${coverName}"/></svg>
   </div>
 </body>
 </html>`;
@@ -14202,15 +14278,15 @@ const getInfoXhtml = (title, author) => `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
 <head>
-  <title>\u4FE1\u606F\u9875</title>
+  <title>\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E2B\u0E19\u0E31\u0E07\u0E2A\u0E37\u0E2D</title>
   <link href="style.css" type="text/css" rel="stylesheet"/>
 </head>
 
 <body>
   <div class="main">
-    <h1>${title}</h1>
+    <h1>${(0,dom/* escapeHTML */.Zn)(title)}</h1>
 
-    ${author ? `<h2>\u4F5C\u8005\uFF1A${author}</h2>` : ""}
+    ${author ? `<h2>\u0E1C\u0E39\u0E49\u0E41\u0E15\u0E48\u0E07: ${(0,dom/* escapeHTML */.Zn)(author)}</h2>` : ""}
   </div>
 </body>
 </html>`;
@@ -14218,26 +14294,27 @@ const getMessageXhtml = (book) => `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
 <head>
-  <title>\u4FE1\u606F\u9875</title>
+  <title>\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E01\u0E32\u0E23\u0E08\u0E31\u0E14\u0E17\u0E33</title>
   <link href="style.css" type="text/css" rel="stylesheet"/>
 </head>
 
 <body>
   <div class="main">
-    <div><strong>\u5236\u4F5C\u4FE1\u606F</strong></div>
+    <div><strong>\u0E02\u0E49\u0E2D\u0E21\u0E39\u0E25\u0E01\u0E32\u0E23\u0E08\u0E31\u0E14\u0E17\u0E33</strong></div>
     <hr/>
-    <div>\u9898\u540D\uFF1A${book.bookname}</div>
-    ${book.author ? `<div>\u4F5C\u8005\uFF1A${book.author}</div>` : ""}
-    <div>\u539F\u59CB\u5730\u5740\uFF1A<a href="${book.bookUrl}">${book.bookUrl}</a></div>
-    <div>\u672C\u6587\u4EF6\u7531<a href="https://github.com/404-novel-project/novel-downloader">\u5C0F\u8BF4\u4E0B\u8F7D\u5668</a>\u751F\u6210\u3002</div>
-    ${book.introductionHTML ? `<hr/><span>\u7B80\u4ECB\uFF1A</span>${book.introductionHTML.outerHTML}` : ""}
-    ${book.additionalMetadate.tags ? `<hr/><div>Tag\u5217\u8868\uFF1A${book.additionalMetadate.tags.join("\u3001")}</div>` : ""}
+    <div>\u0E0A\u0E37\u0E48\u0E2D\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07: ${book.bookname}</div>
+    ${book.author ? `<div>\u0E1C\u0E39\u0E49\u0E41\u0E15\u0E48\u0E07: ${book.author}</div>` : ""}
+    <div>\u0E17\u0E35\u0E48\u0E21\u0E32: <a href="${book.bookUrl}">${book.bookUrl}</a></div>
+    <div>\u0E44\u0E1F\u0E25\u0E4C\u0E19\u0E35\u0E49\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E42\u0E14\u0E22 <a href="https://github.com/404-novel-project/novel-downloader">novel-downloader</a></div>
+    ${book.introductionHTML ? `<hr/><span>\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07\u0E22\u0E48\u0E2D:</span>${book.introductionHTML.outerHTML}` : ""}
+    ${book.additionalMetadate.tags ? `<hr/><div>\u0E41\u0E17\u0E47\u0E01: ${book.additionalMetadate.tags.join(", ")}</div>` : ""}
   </div>
 </body>
 </html>`;
 class EPUB extends Options {
+  uuid = (0,misc/* randomUUID */.N4)();
   contentOpf = new DOMParser().parseFromString(
-    content_opf,
+    getContentOpf(this.uuid),
     "application/xml"
   );
   metadata = this.contentOpf.querySelector(
@@ -14249,7 +14326,7 @@ class EPUB extends Options {
   spine = this.contentOpf.querySelector("spine");
   guide = this.contentOpf.querySelector("guide");
   ncx = new DOMParser().parseFromString(
-    toc_ncx,
+    getTocNcx(this.uuid),
     "application/xml"
   );
   navMap = this.ncx.querySelector("navMap");
@@ -14365,24 +14442,41 @@ class EPUB extends Options {
       source.textContent = self.book.bookUrl;
       self.metadata.appendChild(source);
       const language = self.contentOpf.createElement("dc:language");
-      language.textContent = self.book.additionalMetadate.language ?? "zh";
+      const languageCode = self.book.additionalMetadate.language ?? detectLanguage(self.book);
+      loglevel_default().debug(`[save-epub]\u4E66\u7C4D\u8BED\u8A00\uFF1A${languageCode}`);
+      language.textContent = languageCode;
       self.metadata.appendChild(language);
       if (self.book.introduction) {
         const introduction = self.contentOpf.createElement("dc:description");
         introduction.textContent = self.book.introduction;
         self.metadata.appendChild(introduction);
       }
-      if (self.book.additionalMetadate.cover) {
-        await self.addAttachment(self.book.additionalMetadate.cover);
+      const coverAttachment = self.book.additionalMetadate.cover;
+      if (coverAttachment) {
+        await self.addAttachment(coverAttachment);
+        const coverItem = self.manifest.querySelector(
+          `item[id="${coverAttachment.name}"]`
+        );
+        coverItem?.setAttribute("properties", "cover-image");
         const cover = self.contentOpf.createElement("meta");
         cover.setAttribute("name", "cover");
-        cover.setAttribute("content", self.book.additionalMetadate.cover.name);
+        cover.setAttribute("content", coverAttachment.name);
         self.metadata.appendChild(cover);
+        const coverSize = coverAttachment.Blob ? await getImageSize(coverAttachment.Blob) : DEFAULT_COVER_SIZE;
         await self.epubZip.file(
           "OEBPS/cover.xhtml",
-          new Blob([getCoverXhtml(self.book.additionalMetadate.cover.name)], {
-            type: "application/xhtml+xml"
-          })
+          new Blob(
+            [
+              getCoverXhtml(
+                coverAttachment.name,
+                coverSize.width,
+                coverSize.height
+              )
+            ],
+            {
+              type: "application/xhtml+xml"
+            }
+          )
         );
       } else {
         self.manifest.querySelector('item[id="cover.xhtml"]')?.remove();
@@ -14569,7 +14663,7 @@ class EPUB extends Options {
         item.id = htmlFileName;
         item.setAttribute("href", htmlFileName);
         item.setAttribute("media-type", "application/xhtml+xml");
-        if (!self.manifest.querySelector(`itme[id="${htmlFileName}"]`)) {
+        if (!self.manifest.querySelector(`item[id="${htmlFileName}"]`)) {
           self.manifest.appendChild(item);
         }
       }
@@ -14605,7 +14699,7 @@ class EPUB extends Options {
         div.className = className;
         const a = self.toc.createElement("a");
         a.href = htmlFileName;
-        a.innerText = name;
+        a.textContent = name;
         div.appendChild(a);
         return div;
       }
