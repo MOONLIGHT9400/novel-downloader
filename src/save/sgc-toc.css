@@ -5,8 +5,20 @@ div.sgc-toc-title {
   text-align: center;
 }
 
+div.sgc-toc-level-1,
+div.sgc-toc-level-2,
+div.sgc-toc-level-3,
+div.sgc-toc-level-4,
+div.sgc-toc-level-5,
+div.sgc-toc-level-6 {
+  line-height: 1.8;
+  margin-bottom: 0.3em;
+}
+
 div.sgc-toc-level-1 {
   margin-left: 0em;
+  font-weight: bold;
+  margin-top: 0.8em;
 }
 
 div.sgc-toc-level-2 {

@@ -27,6 +27,8 @@ const section = new Template(sectionHtml, env, undefined, true);
 const chapterTemplt = new Template(chapterHtml, env, undefined, true);
 const index = new Template(indexHtml, env, undefined, true);
 
+const DEFAULT_COVER_SIZE = { width: 368, height: 460 };
+
 function getDateString() {
   const date = new Date();
   const year = date.getFullYear();
@@ -37,8 +39,70 @@ function getDateString() {
   return `${year}-${monty}-${day}`;
 }
 
-const uuid = randomUUID();
-const content_opf = `<?xml version="1.0" encoding="utf-8"?>
+async function getImageSize(
+  blob: Blob
+): Promise<{ width: number; height: number }> {
+  try {
+    if (typeof createImageBitmap !== "function") {
+      return DEFAULT_COVER_SIZE;
+    }
+    const bitmap = await createImageBitmap(blob);
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    if (size.width > 0 && size.height > 0) {
+      return size;
+    }
+    return DEFAULT_COVER_SIZE;
+  } catch (error) {
+    log.debug("[save-epub]读取封面尺寸失败，使用默认尺寸", error);
+    return DEFAULT_COVER_SIZE;
+  }
+}
+
+function countMatches(text: string, regex: RegExp) {
+  const matches = text.match(regex);
+  return matches ? matches.length : 0;
+}
+
+function detectLanguage(book: Book): string {
+  const samples: string[] = [book.bookname ?? "", book.introduction ?? ""];
+  for (const chapter of book.chapters.slice(0, 5)) {
+    samples.push(chapter.chapterName ?? "");
+    const contentText = chapter.contentHTML?.textContent;
+    if (contentText) {
+      samples.push(contentText.slice(0, 2000));
+    }
+  }
+  const text = samples.join("\n");
+
+  const thai = countMatches(text, /[\u0E00-\u0E7F]/g);
+  const hangul = countMatches(text, /[\uAC00-\uD7AF\u1100-\u11FF]/g);
+  const kana = countMatches(text, /[\u3040-\u30FF]/g);
+  const han = countMatches(text, /[\u4E00-\u9FFF]/g);
+  const latin = countMatches(text, /[A-Za-z]/g);
+
+  if (kana > 0 && kana >= han * 0.05 && kana >= thai && kana >= hangul) {
+    return "ja";
+  }
+
+  const scores: [string, number][] = [
+    ["th", thai],
+    ["ko", hangul],
+    ["zh", han],
+    ["en", latin * 0.5],
+  ];
+  let best: [string, number] = ["zh", 0];
+  for (const score of scores) {
+    if (score[1] > best[1]) {
+      best = score;
+    }
+  }
+  return best[0];
+}
+
+const getContentOpf = (
+  uuid: string
+) => `<?xml version="1.0" encoding="utf-8"?>
 <package version="3.0" unique-identifier="BookId" prefix="rendition: http://www.idpf.org/vocab/rendition/#" xmlns="http://www.idpf.org/2007/opf">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:opf="http://www.idpf.org/2007/opf">
     <dc:identifier id="BookId">urn:uuid:${uuid}</dc:identifier>
@@ -71,7 +135,7 @@ const content_opf = `<?xml version="1.0" encoding="utf-8"?>
   </guide>
 </package>`;
 
-const toc_ncx = `<?xml version="1.0" encoding="utf-8" ?>
+const getTocNcx = (uuid: string) => `<?xml version="1.0" encoding="utf-8" ?>
 <ncx version="2005-1" xmlns="http://www.daisy.org/z3986/2005/ncx/">
   <head>
     <meta content="urn:uuid:${uuid}" name="dtb:uid"/>
@@ -90,12 +154,12 @@ const TOC_xhtml = `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
 <head>
-  <title>Table of Contents</title>
+  <title>สารบัญ</title>
   <link href="sgc-toc.css" rel="stylesheet" type="text/css"/>
 </head>
 <body>
   <div class="sgc-toc-title">
-    目录
+    สารบัญ
   </div>
 </body>
 </html>`;
@@ -112,29 +176,34 @@ const nav_xhtml = `<?xml version="1.0" encoding="utf-8"?>
 </head>
 <body epub:type="frontmatter">
   <nav epub:type="toc" id="toc" role="doc-toc">
-    <h1>Table of Contents</h1>
+    <h1>สารบัญ</h1>
   </nav>
   <nav epub:type="landmarks" id="landmarks" hidden=""><h2>Guide</h2>
     <ol>
-      <li><a epub:type="cover" href="cover.xhtml">Cover</a></li>
-      <li><a epub:type="toc" href="TOC.xhtml">Table of Contents</a></li>
+      <li><a epub:type="cover" href="cover.xhtml">หน้าปก</a></li>
+      <li><a epub:type="toc" href="TOC.xhtml">สารบัญ</a></li>
     </ol>
   </nav>
 </body>
 </html>`;
 
 const getCoverXhtml = (
-  coverName: string
+  coverName: string,
+  width: number,
+  height: number
 ) => `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
 <head>
-  <title>Cover</title>
+  <title>หน้าปก</title>
+  <style type="text/css">
+    html, body { margin: 0; padding: 0; height: 100%; }
+  </style>
 </head>
 
 <body>
-  <div style="text-align: center; padding: 0pt; margin: 0pt;">
-    <svg xmlns="http://www.w3.org/2000/svg" height="100%" preserveAspectRatio="xMidYMid meet" version="1.1" viewBox="0 0 368 460" width="100%" xmlns:xlink="http://www.w3.org/1999/xlink"><image width="368" height="460" xlink:href="${coverName}"/></svg>
+  <div style="text-align: center; padding: 0pt; margin: 0pt; height: 100%;">
+    <svg xmlns="http://www.w3.org/2000/svg" height="100%" preserveAspectRatio="xMidYMid meet" version="1.1" viewBox="0 0 ${width} ${height}" width="100%" xmlns:xlink="http://www.w3.org/1999/xlink"><image width="${width}" height="${height}" xlink:href="${coverName}"/></svg>
   </div>
 </body>
 </html>`;
@@ -146,15 +215,15 @@ const getInfoXhtml = (
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
 <head>
-  <title>信息页</title>
+  <title>ข้อมูลหนังสือ</title>
   <link href="style.css" type="text/css" rel="stylesheet"/>
 </head>
 
 <body>
   <div class="main">
-    <h1>${title}</h1>
+    <h1>${escapeHTML(title)}</h1>
 
-    ${author ? `<h2>作者：${author}</h2>` : ""}
+    ${author ? `<h2>ผู้แต่ง: ${escapeHTML(author)}</h2>` : ""}
   </div>
 </body>
 </html>`;
@@ -163,26 +232,26 @@ const getMessageXhtml = (book: Book) => `<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops">
 <head>
-  <title>信息页</title>
+  <title>ข้อมูลการจัดทำ</title>
   <link href="style.css" type="text/css" rel="stylesheet"/>
 </head>
 
 <body>
   <div class="main">
-    <div><strong>制作信息</strong></div>
+    <div><strong>ข้อมูลการจัดทำ</strong></div>
     <hr/>
-    <div>题名：${book.bookname}</div>
-    ${book.author ? `<div>作者：${book.author}</div>` : ""}
-    <div>原始地址：<a href="${book.bookUrl}">${book.bookUrl}</a></div>
-    <div>本文件由<a href="https://github.com/404-novel-project/novel-downloader">小说下载器</a>生成。</div>
+    <div>ชื่อเรื่อง: ${book.bookname}</div>
+    ${book.author ? `<div>ผู้แต่ง: ${book.author}</div>` : ""}
+    <div>ที่มา: <a href="${book.bookUrl}">${book.bookUrl}</a></div>
+    <div>ไฟล์นี้สร้างโดย <a href="https://github.com/404-novel-project/novel-downloader">novel-downloader</a></div>
     ${
       book.introductionHTML
-        ? `<hr/><span>简介：</span>${book.introductionHTML.outerHTML}`
+        ? `<hr/><span>เรื่องย่อ:</span>${book.introductionHTML.outerHTML}`
         : ""
     }
     ${
       book.additionalMetadate.tags
-        ? `<hr/><div>Tag列表：${book.additionalMetadate.tags.join("、")}</div>`
+        ? `<hr/><div>แท็ก: ${book.additionalMetadate.tags.join(", ")}</div>`
         : ""
     }
   </div>
@@ -190,8 +259,9 @@ const getMessageXhtml = (book: Book) => `<?xml version="1.0" encoding="utf-8"?>
 </html>`;
 
 export class EPUB extends Options {
+  private readonly uuid = randomUUID();
   private readonly contentOpf = new DOMParser().parseFromString(
-    content_opf,
+    getContentOpf(this.uuid),
     "application/xml"
   );
   private readonly metadata = this.contentOpf.querySelector(
@@ -204,7 +274,7 @@ export class EPUB extends Options {
   private readonly guide = this.contentOpf.querySelector("guide") as Element;
 
   private readonly ncx = new DOMParser().parseFromString(
-    toc_ncx,
+    getTocNcx(this.uuid),
     "application/xml"
   );
   private readonly navMap = this.ncx.querySelector("navMap") as Element;
@@ -346,7 +416,10 @@ export class EPUB extends Options {
       self.metadata.appendChild(source);
 
       const language = self.contentOpf.createElement("dc:language");
-      language.textContent = self.book.additionalMetadate.language ?? "zh";
+      const languageCode =
+        self.book.additionalMetadate.language ?? detectLanguage(self.book);
+      log.debug(`[save-epub]书籍语言：${languageCode}`);
+      language.textContent = languageCode;
       self.metadata.appendChild(language);
 
       if (self.book.introduction) {
@@ -355,19 +428,38 @@ export class EPUB extends Options {
         self.metadata.appendChild(introduction);
       }
 
-      if (self.book.additionalMetadate.cover) {
-        await self.addAttachment(self.book.additionalMetadate.cover);
+      const coverAttachment = self.book.additionalMetadate.cover;
+      if (coverAttachment) {
+        await self.addAttachment(coverAttachment);
+
+        const coverItem = self.manifest.querySelector(
+          `item[id="${coverAttachment.name}"]`
+        );
+        coverItem?.setAttribute("properties", "cover-image");
 
         const cover = self.contentOpf.createElement("meta");
         cover.setAttribute("name", "cover");
-        cover.setAttribute("content", self.book.additionalMetadate.cover.name);
+        cover.setAttribute("content", coverAttachment.name);
         self.metadata.appendChild(cover);
+
+        const coverSize = coverAttachment.Blob
+          ? await getImageSize(coverAttachment.Blob)
+          : DEFAULT_COVER_SIZE;
 
         await self.epubZip.file(
           "OEBPS/cover.xhtml",
-          new Blob([getCoverXhtml(self.book.additionalMetadate.cover.name)], {
-            type: "application/xhtml+xml",
-          })
+          new Blob(
+            [
+              getCoverXhtml(
+                coverAttachment.name,
+                coverSize.width,
+                coverSize.height
+              ),
+            ],
+            {
+              type: "application/xhtml+xml",
+            }
+          )
         );
       } else {
         self.manifest.querySelector('item[id="cover.xhtml"]')?.remove();
@@ -610,7 +702,7 @@ export class EPUB extends Options {
         item.id = htmlFileName;
         item.setAttribute("href", htmlFileName);
         item.setAttribute("media-type", "application/xhtml+xml");
-        if (!self.manifest.querySelector(`itme[id="${htmlFileName}"]`)) {
+        if (!self.manifest.querySelector(`item[id="${htmlFileName}"]`)) {
           self.manifest.appendChild(item);
         }
       }
@@ -654,7 +746,7 @@ export class EPUB extends Options {
         div.className = className;
         const a = self.toc.createElement("a");
         a.href = htmlFileName;
-        a.innerText = name;
+        a.textContent = name;
         div.appendChild(a);
         return div;
       }

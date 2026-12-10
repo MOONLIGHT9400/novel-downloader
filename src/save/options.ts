@@ -5,18 +5,18 @@ import { Book } from "../main/Book";
 
 class Common {
   public genMetaDateTxt(book: Book) {
-    let metaDateText = `题名：${book.bookname}\n作者：${book.author}`;
+    let metaDateText = `ชื่อเรื่อง: ${book.bookname}\nผู้แต่ง: ${book.author}`;
     if (book.additionalMetadate.tags) {
-      metaDateText += `\nTag列表：${book.additionalMetadate.tags.join("、")}`;
+      metaDateText += `\nแท็ก: ${book.additionalMetadate.tags.join(", ")}`;
     }
-    metaDateText += `\n原始网址：${book.bookUrl}`;
+    metaDateText += `\nลิงก์ต้นฉบับ: ${book.bookUrl}`;
     if (book.additionalMetadate.cover) {
-      metaDateText += `\n封面图片地址：${book.additionalMetadate.cover.url}`;
+      metaDateText += `\nลิงก์ภาพปก: ${book.additionalMetadate.cover.url}`;
     }
     if (book.introduction) {
-      metaDateText += `\n简介：${book.introduction}`;
+      metaDateText += `\nเรื่องย่อ: ${book.introduction}`;
     }
-    metaDateText += `\n下载时间：${new Date().toISOString()}\n本文件由小说下载器生成，软件地址：https://github.com/404-novel-project/novel-downloader\n\n`;
+    metaDateText += `\nดาวน์โหลดเมื่อ: ${new Date().toISOString()}\nไฟล์นี้สร้างโดย novel-downloader: https://github.com/404-novel-project/novel-downloader\n\n`;
     return metaDateText;
   }
 
