@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1313
+// @version        5.2.1314
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -7539,7 +7539,13 @@ function register() {
 }
 function injectMduiStyles(shadowRoot) {
   const styleEl = document.createElement("style");
-  styleEl.textContent = convertRemToPx(ui_mdui/* default */.A);
+  const rawCss = String(ui_mdui/* default */.A);
+  try {
+    styleEl.textContent = convertRemToPx(rawCss);
+  } catch (error) {
+    console.warn("[novel-downloader] rem->px conversion failed", error);
+    styleEl.textContent = rawCss;
+  }
   shadowRoot.prepend(styleEl);
 }
 async function ui_init() {
@@ -7548,7 +7554,11 @@ async function ui_init() {
   shadowHost.id = "nd-shadow-host";
   document.body.appendChild(shadowHost);
   const shadowRoot = shadowHost.attachShadow({ mode: "open" });
-  watchRemInShadowTree(shadowRoot);
+  try {
+    watchRemInShadowTree(shadowRoot);
+  } catch (error) {
+    console.warn("[novel-downloader] rem watcher failed", error);
+  }
   injectMduiStyles(shadowRoot);
   shadowRoot.appendChild(button_el);
   shadowRoot.appendChild(progress.el);
