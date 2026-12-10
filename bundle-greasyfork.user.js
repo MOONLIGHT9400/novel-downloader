@@ -5,7 +5,7 @@
 // @description    一个可扩展的通用型小说下载器。
 // @description:en An scalable universal novel downloader.
 // @description:ja スケーラブルなユニバーサル小説ダウンローダー。
-// @version        5.2.1314
+// @version        5.2.1315
 // @author         bgme
 // @supportURL     https://github.com/404-novel-project/novel-downloader
 // @include        /^https?:\/\/(?:www\.)?booktoki\d+\.com\/novel\//
@@ -23322,16 +23322,42 @@ class fanqie extends _rules__WEBPACK_IMPORTED_MODULE_1__/* .BaseRuleClass */ .Q 
   }
   async bookParse() {
     const bookUrl = document.location.href;
-    const bookname = document.querySelector(".info-name h1").innerText.trim();
-    const author = document.querySelector(".author-name")?.innerText.trim();
-    const introDom = document.querySelector(".page-abstract-content");
-    const [introduction, introductionHTML] = await (0,_lib_rule__WEBPACK_IMPORTED_MODULE_5__/* .introDomHandle */ .HV)(introDom);
+    const isMobile = document.querySelector(".page-directory-content .chapter_item") !== null || document.querySelector(".info-name h1") === null && document.querySelector("h1.info-name") !== null;
     const additionalMetadate = {};
-    additionalMetadate.tags = Array.from(
-      document.querySelectorAll(
-        "span.info-label-grey"
-      )
-    ).map((a) => a.innerText);
+    const parsed = isMobile ? await this.parseMobilePage(bookUrl) : this.parseDesktopPage(bookUrl);
+    if (!parsed.bookname) {
+      throw new Error(
+        "[fanqie] \u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E0A\u0E37\u0E48\u0E2D\u0E40\u0E23\u0E37\u0E48\u0E2D\u0E07 (.info-name h1 / h1.info-name) \u0E42\u0E04\u0E23\u0E07\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E2B\u0E19\u0E49\u0E32\u0E40\u0E27\u0E47\u0E1A\u0E2D\u0E32\u0E08\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19"
+      );
+    }
+    additionalMetadate.tags = parsed.tags;
+    const [introduction, introductionHTML] = await (0,_lib_rule__WEBPACK_IMPORTED_MODULE_5__/* .introDomHandle */ .HV)(parsed.introDom);
+    const coverUrl = await waitForCoverUrl(isMobile);
+    if (coverUrl) {
+      (0,_lib_attachments__WEBPACK_IMPORTED_MODULE_0__/* .getAttachment */ ["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
+        additionalMetadate.cover = coverClass;
+      }).catch((error) => _log__WEBPACK_IMPORTED_MODULE_6___default().error(error));
+    } else {
+      _log__WEBPACK_IMPORTED_MODULE_6___default().warn("[fanqie] \u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E23\u0E39\u0E1B\u0E1B\u0E01 \u0E14\u0E32\u0E27\u0E19\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E15\u0E48\u0E2D\u0E42\u0E14\u0E22\u0E44\u0E21\u0E48\u0E21\u0E35\u0E1B\u0E01");
+    }
+    return new _main_Book__WEBPACK_IMPORTED_MODULE_2__/* .Book */ .E({
+      bookUrl,
+      bookname: parsed.bookname,
+      author: parsed.author,
+      introduction,
+      introductionHTML,
+      additionalMetadate,
+      chapters: parsed.chapters
+    });
+  }
+  /** หน้าเดสก์ท็อป: โครงสร้างเดิม แยกเล่มเป็นกล่อง แต่ละกล่องมี div.volume และ div.chapter-item */
+  parseDesktopPage(bookUrl) {
+    const bookname = document.querySelector(".info-name h1")?.innerText.trim() ?? "";
+    const author = document.querySelector(".author-name")?.innerText.trim() ?? "";
+    const introDom = document.querySelector(".page-abstract-content");
+    const tags = Array.from(document.querySelectorAll("span.info-label-grey")).map(
+      (a) => a.innerText
+    );
     const chapters = [];
     let chapterNumber = 0;
     let sectionName = null;
@@ -23340,51 +23366,104 @@ class fanqie extends _rules__WEBPACK_IMPORTED_MODULE_1__/* .BaseRuleClass */ .Q 
     const sectionList = document.querySelector(".page-directory-content")?.childNodes ?? [];
     sectionList.forEach((sectionElem) => {
       const node = sectionElem;
-      sectionName = node.querySelector("div.volume")?.innerText.trim();
+      if (typeof node.querySelector !== "function") return;
+      sectionName = node.querySelector("div.volume")?.innerText.trim() ?? null;
       sectionChapterNumber = 0;
       sectionNumber++;
       const chapterList = node.querySelectorAll("div.chapter-item");
       chapterList.forEach((chapterElem) => {
+        const a = chapterElem.querySelector("a");
+        if (!a) return;
         sectionChapterNumber++;
         chapterNumber++;
-        const chapterUrl = chapterElem.querySelector("a").href;
-        const chapterName = chapterElem.querySelector("a").innerText;
-        const isVIP = chapterElem.querySelector(".chapter-item-lock") ? true : false;
-        const isPaid = false;
-        chapters.push(new _main_Chapter__WEBPACK_IMPORTED_MODULE_4__/* .Chapter */ .I({
+        chapters.push(
+          new _main_Chapter__WEBPACK_IMPORTED_MODULE_4__/* .Chapter */ .I({
+            bookUrl,
+            bookname,
+            chapterUrl: a.href,
+            chapterNumber,
+            chapterName: a.innerText,
+            isVIP: chapterElem.querySelector(".chapter-item-lock") ? true : false,
+            isPaid: false,
+            sectionName,
+            sectionNumber,
+            sectionChapterNumber,
+            chapterParse: this.chapterParse,
+            charset: this.charset,
+            options: {}
+          })
+        );
+      });
+    });
+    return { bookname, author, introDom, tags, chapters };
+  }
+  /**
+   * หน้ามือถือ (fanqienovel.com/page/* เมื่อเปิดด้วย UA มือถือ):
+   *  - ชื่อเรื่อง h1.info-name, ผู้แต่ง div.info-author ("ชื่อ / 著"), เรื่องย่อ .abstract-content-text
+   *  - สารบัญเป็นรายการแบน: div.chapter_volume (ชื่อเล่ม) ตามด้วย div.chapter_item > a.chapter-title
+   *  - ตอนแรกแสดงแค่ ~50 ตอน ต้องกด div.page-directory-more ("查看更多") ให้โหลดครบก่อน
+   *  - เรียงจากตอนล่าสุดไปตอนแรก (倒序) จึงต้องกลับลำดับ
+   *  - ไม่มีป้ายตอนล็อกในสารบัญมือถือ จึงตั้ง isVIP = false ทุกตอน
+   */
+  async parseMobilePage(bookUrl) {
+    const bookname = document.querySelector("h1.info-name")?.innerText.trim() ?? "";
+    const author = (document.querySelector(".info-author")?.innerText ?? "").replace(/\s*\/\s*著\s*$/, "").trim();
+    const introDom = document.querySelector(".abstract-content-text");
+    const tagSet = /* @__PURE__ */ new Set();
+    document.querySelectorAll(".info-label-grey, .category-list .category-item").forEach((el) => {
+      const t = el.innerText.trim();
+      if (t) tagSet.add(t);
+    });
+    await expandMobileDirectory();
+    const container = document.querySelector(".page-directory-content");
+    const items = [];
+    let currentVolume = null;
+    container?.querySelectorAll(".chapter_volume, .chapter_item").forEach((el) => {
+      if (el.classList.contains("chapter_volume")) {
+        currentVolume = el.innerText.trim() || null;
+        return;
+      }
+      const a = el.querySelector("a");
+      if (!a || !a.href) return;
+      items.push({ url: a.href, name: a.innerText.trim(), volume: currentVolume });
+    });
+    if (items.length === 0) {
+      throw new Error(
+        "[fanqie] \u0E44\u0E21\u0E48\u0E1E\u0E1A\u0E23\u0E32\u0E22\u0E01\u0E32\u0E23\u0E15\u0E2D\u0E19\u0E43\u0E19\u0E2B\u0E19\u0E49\u0E32\u0E21\u0E37\u0E2D\u0E16\u0E37\u0E2D (.page-directory-content .chapter_item) \u0E42\u0E04\u0E23\u0E07\u0E2A\u0E23\u0E49\u0E32\u0E07\u0E2B\u0E19\u0E49\u0E32\u0E40\u0E27\u0E47\u0E1A\u0E2D\u0E32\u0E08\u0E40\u0E1B\u0E25\u0E35\u0E48\u0E22\u0E19"
+      );
+    }
+    if (isDescending(items.map((i) => i.url))) items.reverse();
+    const chapters = [];
+    let sectionName = null;
+    let sectionNumber = 0;
+    let sectionChapterNumber = 0;
+    items.forEach((item, index) => {
+      if (index === 0 || item.volume !== sectionName) {
+        sectionName = item.volume;
+        sectionNumber++;
+        sectionChapterNumber = 0;
+      }
+      sectionChapterNumber++;
+      chapters.push(
+        new _main_Chapter__WEBPACK_IMPORTED_MODULE_4__/* .Chapter */ .I({
           bookUrl,
           bookname,
-          chapterUrl,
-          chapterNumber,
-          chapterName,
-          isVIP,
-          isPaid,
+          chapterUrl: item.url,
+          chapterNumber: index + 1,
+          chapterName: item.name,
+          isVIP: false,
+          isPaid: false,
           sectionName,
           sectionNumber,
           sectionChapterNumber,
           chapterParse: this.chapterParse,
           charset: this.charset,
           options: {}
-        }));
-      });
+        })
+      );
     });
-    while (document.querySelectorAll(".book-cover img.loaded").length === 0)
-      await new Promise((resolve) => setTimeout(resolve, 1e3));
-    const coverUrl = document.querySelector(".book-cover img.loaded")?.getAttribute("src") ?? null;
-    if (coverUrl) {
-      (0,_lib_attachments__WEBPACK_IMPORTED_MODULE_0__/* .getAttachment */ ["if"])(coverUrl, this.attachmentMode, "cover-").then((coverClass) => {
-        additionalMetadate.cover = coverClass;
-      }).catch((error) => _log__WEBPACK_IMPORTED_MODULE_6___default().error(error));
-    }
-    return new _main_Book__WEBPACK_IMPORTED_MODULE_2__/* .Book */ .E({
-      bookUrl,
-      bookname,
-      author,
-      introduction,
-      introductionHTML,
-      additionalMetadate,
-      chapters
-    });
+    _log__WEBPACK_IMPORTED_MODULE_6___default().info(`[fanqie] \u0E2B\u0E19\u0E49\u0E32\u0E21\u0E37\u0E2D\u0E16\u0E37\u0E2D: \u0E1E\u0E1A ${chapters.length} \u0E15\u0E2D\u0E19`);
+    return { bookname, author, introDom, tags: Array.from(tagSet), chapters };
   }
   async chapterParse(chapterUrl, chapterName, isVIP, isPaid, charset, options) {
     const contentRaw = document.createElement("div");
@@ -23461,6 +23540,69 @@ class fanqie extends _rules__WEBPACK_IMPORTED_MODULE_1__/* .BaseRuleClass */ .Q 
       additionalMetadate: null
     };
   }
+}
+function getMobileChapterTotal() {
+  const text = document.querySelector(".page-directory-header")?.innerText ?? "";
+  const m = text.match(/(\d+)\s*章/);
+  return m ? parseInt(m[1], 10) : null;
+}
+async function expandMobileDirectory(timeoutMs = 3e4) {
+  const total = getMobileChapterTotal();
+  const count = () => document.querySelectorAll(".page-directory-content .chapter_item").length;
+  const start = Date.now();
+  let last = -1;
+  let stableSince = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const more = document.querySelector(".page-directory-more");
+    if (more) more.click();
+    await (0,_lib_misc__WEBPACK_IMPORTED_MODULE_9__/* .sleep */ .yy)(500);
+    const now2 = count();
+    if (total !== null && now2 >= total) return;
+    if (now2 !== last) {
+      last = now2;
+      stableSince = Date.now();
+    } else if (!more && Date.now() - stableSince >= 2e3) {
+      break;
+    }
+  }
+  const now = count();
+  if (total !== null && now < total) {
+    _log__WEBPACK_IMPORTED_MODULE_6___default().warn(`[fanqie] \u0E42\u0E2B\u0E25\u0E14\u0E2A\u0E32\u0E23\u0E1A\u0E31\u0E0D\u0E44\u0E14\u0E49 ${now}/${total} \u0E15\u0E2D\u0E19 (\u0E1B\u0E38\u0E48\u0E21 \u67E5\u770B\u66F4\u591A \u0E2D\u0E32\u0E08\u0E44\u0E21\u0E48\u0E17\u0E33\u0E07\u0E32\u0E19) \u0E08\u0E30\u0E14\u0E32\u0E27\u0E19\u0E4C\u0E42\u0E2B\u0E25\u0E14\u0E40\u0E17\u0E48\u0E32\u0E17\u0E35\u0E48\u0E42\u0E2B\u0E25\u0E14\u0E44\u0E14\u0E49`);
+  }
+}
+function isDescending(urls) {
+  if (urls.length < 2) return false;
+  const idOf = (u) => {
+    const m = u.match(/\/reader\/(\d+)/);
+    return m ? BigInt(m[1]) : null;
+  };
+  const first = idOf(urls[0]);
+  const last = idOf(urls[urls.length - 1]);
+  if (first === null || last === null) return false;
+  return first > last;
+}
+async function waitForCoverUrl(isMobile, timeoutMs = 1e4) {
+  const pick = () => {
+    const candidates = isMobile ? [
+      document.querySelector(".page-header-img")?.getAttribute("src"),
+      document.querySelector('meta[property="og:image"]')?.getAttribute("content")
+    ] : [
+      document.querySelector(".book-cover img.loaded")?.getAttribute("src"),
+      document.querySelector('meta[property="og:image"]')?.getAttribute("content")
+    ];
+    for (const c of candidates) {
+      if (c && /^https?:\/\//.test(c)) return c;
+      if (c && c.startsWith("//")) return document.location.protocol + c;
+    }
+    return null;
+  };
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const url = pick();
+    if (url) return url;
+    await (0,_lib_misc__WEBPACK_IMPORTED_MODULE_9__/* .sleep */ .yy)(500);
+  }
+  return null;
 }
 async function getFont(dom) {
   const style = dom.document.querySelector("div.muye-reader-box")?.style;
